@@ -48,3 +48,18 @@ def test_parametros_60_y_35_salen_de_las_formulas():
         assert ('Proposition 1' in s) == (lang == 'en') and 'q_{ikm}' in s
         js(modelos_ml.actualizar_prior(1.0, lang))
     set_lang('es')
+
+
+# ---------------------------------------------------------------- etapa 2: protocolo y validación
+def test_protocolo_lee_el_diseno_de_los_datos_y_es_la_octava_pestana():
+    d = modelos_ml.diseno_validacion()
+    assert (d['repeticiones'], d['pliegues'], d['evaluaciones'], d['internos'], d['tpe'], d['holdout']) == (5, 5, 25, 3, 30, 1409)
+    assert round(d['pct_holdout'], 2) == .20 and d['desarrollo'] + d['holdout'] == len(a.RAW)
+    assert modelos_ml.re_fecha(a.documento('MODEL_CARD.md')) == '2026-11-08'
+    assert len(modelos_ml.DESVIACIONES) == 5
+    v = a.resultado('veredicto_R3.json')
+    assert sum(ok for _, ok in modelos_ml.condiciones_r3(v)) == 1
+    for lang, nombre in (('es', 'Protocolo y validación'), ('en', 'Protocol and validation')):
+        s = js(modelos_ml.contenido(lang))
+        assert nombre in s and '"value": "7"' in s.replace("'", '"')
+    set_lang('es')

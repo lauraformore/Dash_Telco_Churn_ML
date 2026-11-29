@@ -52,7 +52,8 @@ def contenido(lang):
              kpi(T('VEREDICTO R3'), T('No superior'), T('empate con el mejor benchmark'))),
         tabs('modelos-tabs', [(T('Tabla de líderes'), leaderboard()), (T('Predicción en vivo'), prediccion()), (T('Diagnóstico'), diagnostico()),
                               (T('Interpretabilidad global'), interpretabilidad()), (T('Comparación estadística'), comparacion()),
-                              (T('Modelo original'), original()), (T('Ficha del modelo'), ficha())])])
+                              (T('Modelo original'), original()), (T('Ficha del modelo'), ficha()),
+                              (T('Protocolo y validación'), protocolo())])])
 
 
 # ---------------------------------------------------------------- tabla de líderes
@@ -476,8 +477,7 @@ def original():
     fw = px.imshow(W.to_numpy(), x=[corto(m) for m in W.columns], y=[T('Región {k}').format(k=k + 1) for k in range(len(W))], text_auto='.2f', aspect='auto',
                    color_continuous_scale=SEQ)
     fw.update_coloraxes(showscale=False)
-    condiciones = [(T('Mejor log-loss medio que el mejor benchmark'), v['condicion_1']), (T('Al menos 3 pruebas significativas tras Holm'), v['condicion_2']),
-                   (T('|δ de Cliff| ≥ 0,147'), v['condicion_3']), (T('Consistencia en los 3 conjuntos adicionales'), v['condicion_4'])]
+    condiciones = condiciones_r3(v)
     ecs, prior, prop, oof, npar = teoria()
     return [
         card(html.Div([html.Div([eyebrow(T('VEREDICTO EXPLÍCITO')), html.H2(T('RegionalMAPEM no es superior al mejor benchmark')),
@@ -509,6 +509,83 @@ def original():
              card(html.H3(T('Ruido, atípicos y tamaño de muestra'), className='chart-title'), table(resumen, page_size=10),
                   html.P(T('Diferencia negativa: el modelo propio tiene menor log-loss. Ninguna diferencia pasa de 0,003 y el signo cambia entre escenarios.'), className='insight'))),
         chart(T('Pesos por región · repetición 0, pliegue 0'), fw, T('Cada fila es una región. Los pesos cambian entre regiones (HistGradientBoosting va de 0,24 a 0,54), pero el modelo con pesos globales (K = 1) logra el mismo log-loss: en Telco las regiones no aportan.'), 300, False)]
+
+
+# ---------------------------------------------------------------- protocolo y validación (turno T5)
+def condiciones_r3(v):
+    return [(T('Mejor log-loss medio que el mejor benchmark'), v['condicion_1']), (T('Al menos 3 pruebas significativas tras Holm'), v['condicion_2']),
+            (T('|δ de Cliff| ≥ 0,147'), v['condicion_3']), (T('Consistencia en los 3 conjuntos adicionales'), v['condicion_4'])]
+
+
+def diseno_validacion():
+    """Números del diseño anidado leídos de los resultados y de la ficha del modelo (solo las 8 evaluaciones aleatorias vienen del paper)."""
+    import re
+    t = a.resultado('metricas_por_pliegue.csv'); t = t[t.conjunto == 'telco']
+    meta = M.metadata(ORIGINAL)
+    internos = int(re.search(r'(\d+) pliegues internos', meta['busqueda']['objetivo']).group(1))
+    hold = meta['metricas_externas']['holdout']['clientes']
+    return {'repeticiones': t.rep.nunique(), 'pliegues': t.pliegue.nunique(), 'evaluaciones': t.groupby(['rep', 'pliegue']).ngroups, 'internos': internos,
+            'tpe': meta['busqueda']['evaluaciones'], 'aleatorias': CP.TPE_ALEATORIAS, 'holdout': hold, 'desarrollo': meta['entrenamiento']['clientes'],
+            'pct_holdout': hold / (hold + meta['entrenamiento']['clientes'])}
+
+
+def figura_validacion(d):
+    cajas = [  # x0, x1, y0, y1, texto, color
+        (0, 3, 3.2, 4.2, T('Telco · {n} clientes').format(n=f"{d['desarrollo'] + d['holdout']:,}"), GREY),
+        (0, 1.9, 1.6, 2.8, T('Desarrollo · {n} clientes').format(n=f"{d['desarrollo']:,}"), BASE),
+        (2.1, 3, 1.6, 2.8, T('Hold-out {p} · {n}<br>sellado, se abre una vez').format(p=f"{d['pct_holdout']:.0%}", n=f"{d['holdout']:,}"), HOT),
+        (0, 1.9, 0, 1.2, T('Bucle externo: {r} repeticiones × {k} pliegues<br>= {e} evaluaciones').format(r=d['repeticiones'], k=d['pliegues'], e=d['evaluaciones']), BASE),
+        (0, 0.9, -1.8, -0.4, T('Bucle interno: {i} pliegues<br>TPE · {t} evaluaciones<br>({a} aleatorias)').format(i=d['internos'], t=d['tpe'], a=d['aleatorias']), BASE),
+        (1.0, 1.9, -1.8, -0.4, T('Predicciones fuera de pliegue<br>de los expertos → pesos π<br>(MAP-EM)'), BASE),
+        (2.1, 3, -1.8, 1.2, T('Modelo final con los {n}<br>→ una evaluación<br>en el hold-out').format(n=f"{d['desarrollo']:,}"), HOT)]
+    f = go.Figure()
+    for x0, x1, y0, y1, txt, col in cajas:
+        f.add_shape(type='rect', x0=x0, x1=x1, y0=y0, y1=y1, line={'color': col, 'width': 2}, fillcolor=col, opacity=.18, layer='below')
+        f.add_annotation(x=(x0 + x1) / 2, y=(y0 + y1) / 2, text=txt, showarrow=False, font={'size': 13})
+    for (x, y, ax, ay) in [(.95, 2.8, .95, 3.2), (2.55, 2.8, 2.55, 3.2), (.95, 1.2, .95, 1.6), (.45, -.4, .45, 0), (1.45, -.4, 1.45, 0), (2.55, 1.2, 2.55, 1.6)]:
+        f.add_annotation(x=x, y=y, ax=ax, ay=ay, xref='x', yref='y', axref='x', ayref='y', showarrow=True, arrowhead=2, arrowcolor=GREY, text='')
+    f.update_xaxes(visible=False, range=[-.05, 3.05]); f.update_yaxes(visible=False, range=[-1.9, 4.3])
+    return f
+
+
+DESVIACIONES = [(N('El log-loss se fijó como métrica principal después de los pilotos.'), N('Se decidió antes de la etiqueta protocolo-v1 y no se cambió después, aunque el resultado no fue significativo.')),
+                (N('El hold-out ya se había usado en una entrega anterior (y en pilotos con los 7043 clientes).'), N('Su resultado se reporta solo como evidencia suplementaria; la evidencia principal es la validación anidada.')),
+                (N('Friedman (T3) trata los 25 pliegues como bloques aunque comparten clientes.'), N('Se mantuvo por estar pre-registrada, pero se lee como complemento de T1, T2 y T4.')),
+                (N('KDDCup09 se evaluó con 2 repeticiones por su costo.'), N('Decisión tomada con los tiempos medidos y antes de ver desempeño; su «no es peor» se declara débil.')),
+                (N('La revisión de literatura se apoya en títulos y resúmenes.'), N('Se declara como limitación; dos antecedentes (2010 y 2012) se analizaron solo por su resumen.'))]
+
+
+def protocolo():
+    d = diseno_validacion(); v = a.resultado('veredicto_R3.json'); meta = M.metadata(ORIGINAL)
+    congelado = re_fecha(a.documento('MODEL_CARD.md'))
+    hitos = [(T('Protocolo congelado'), f'{congelado} · {CP.PROTOCOLO_FECHA[-5:]}', T('Etiqueta de Git protocolo-v1 (commit {c}): hipótesis, métricas, conjuntos, semillas, presupuesto y familia de 223 contrastes.').format(c=CP.PROTOCOLO_COMMIT)),
+             (T('Sello SHA-256'), CP.SELLO_FECHA, T('Huella de las {n} tablas del análisis confirmatorio, guardada antes de abrir el hold-out (sello_pre_holdout.json).').format(n=CP.SELLO_TABLAS)),
+             (T('Apertura del hold-out'), meta['creado'][:16].replace('T', ' '), T('Modelo final entrenado con los {n} clientes de desarrollo y evaluado una sola vez en los {h} del hold-out.').format(n=d['desarrollo'], h=d['holdout']))]
+    tabla = pd.DataFrame({'#': range(1, len(DESVIACIONES) + 1), T('Desviación declarada'): [T(x) for x, _ in DESVIACIONES], T('Cómo se mitiga'): [T(y) for _, y in DESVIACIONES]})
+    cumple = sum(ok for _, ok in condiciones_r3(v))
+    return [note(T('Qué se valida y cómo'), T('Todo lo que decide el modelo (hiperparámetros, pesos, umbral) se aprende dentro del pliegue de ajuste; el pliegue externo y el hold-out solo se usan para medir.')),
+            chart(T('Validación cruzada anidada'), figura_validacion(d),
+                  T('{r} × {k} = {e} evaluaciones externas; en cada una, TPE con {t} evaluaciones ({a} aleatorias) sobre {i} pliegues internos. El hold-out de {h} clientes ({p}) se abrió una sola vez.').format(
+                      r=d['repeticiones'], k=d['pliegues'], e=d['evaluaciones'], t=d['tpe'], a=d['aleatorias'], i=d['internos'], h=f"{d['holdout']:,}", p=f"{d['pct_holdout']:.0%}"), 470, False),
+            grid(card(html.H3(T('Fuga de información: qué evitamos'), className='chart-title'),
+                      html.Ul([html.Li(T(x)) for x in [N('Preprocesamiento (escalado y one-hot) dentro de cada pliegue: nunca ve datos de evaluación.'),
+                                                        N('Sin SMOTE ni remuestreo antes de partir: no se usa remuestreo en los modelos finales.'),
+                                                        N('Calibración de Platt dentro del pliegue de ajuste (cv = 3), no con el pliegue externo.'),
+                                                        N('Hold-out sellado: separado antes de todo y evaluado una sola vez, después del sello SHA-256.')]])),
+                 card(html.H3(T('Pre-registro: línea de tiempo'), className='chart-title'),
+                      html.Ol([html.Li([html.Span(f, className='tl-fecha'), html.Strong(t), html.P(x, className='muted')]) for t, f, x in hitos], className='timeline'),
+                      html.P(T('La fecha del protocolo sale de la ficha del modelo y la apertura del hold-out de metadata.json; la hora, el commit y el sello vienen del repositorio del experimento (src/constantes_paper.py).'), className='insight'))),
+            card(html.H3(T('Desviaciones declaradas'), className='chart-title'), table(tabla, page_size=5, wrap=True),
+                 html.P(T('Fuente: sección «Desviaciones del protocolo» del paper. Ninguna cambia qué se calculó.'), className='insight')),
+            card(html.Div([html.Div([eyebrow(T('CRITERIO DE SUPERIORIDAD (R3)')), html.H2(T('Cumple {n} de 4 condiciones').format(n=cumple)),
+                                     html.P(T('Las cuatro condiciones se fijaron antes de correr los experimentos y deben cumplirse a la vez. Solo se cumple la primera, y por {d} de log-loss.').format(d=f"{abs(v['diferencia']):.5f}"))]),
+                           html.Ul([html.Li([icon('check' if ok else 'x', 'sm'), ' ', t], className='ok' if ok else 'bad') for t, ok in condiciones_r3(v)], className='checks')], className='verdict'))]
+
+
+def re_fecha(texto):
+    import re
+    m = re.search(r'protocolo congelado el (\d{4}-\d{2}-\d{2})', texto)
+    return m.group(1) if m else CP.PROTOCOLO_FECHA[:10]
 
 
 # ---------------------------------------------------------------- ficha del modelo

@@ -1176,3 +1176,44 @@ EN.update({
     'Regiones fijas durante el EM: se estiman antes y no se tocan.': 'Regions fixed during the EM: they are estimated first and left untouched.',
     'α_km ≥ 1: c ≥ 0 y g está en el símplex.': 'α_km ≥ 1: c ≥ 0 and g lies in the simplex.', 'π⁽⁰⁾ > 0: se arranca en 1/M para todos.': 'π⁽⁰⁾ > 0: every weight starts at 1/M.',
 })
+
+# ---------------------------------------------------------------- guía de sustentación · etapa 2: protocolo y validación
+EN.update({
+    'El log-loss se fijó como métrica principal después de los pilotos.': 'Log-loss was set as the primary metric after the pilots.',
+    'Se decidió antes de la etiqueta protocolo-v1 y no se cambió después, aunque el resultado no fue significativo.': 'It was decided before the protocolo-v1 tag and not changed afterwards, even though the result was not significant.',
+    'El hold-out ya se había usado en una entrega anterior (y en pilotos con los 7043 clientes).': 'The hold-out had already been used in an earlier deliverable (and in pilots with all 7043 customers).',
+    'Su resultado se reporta solo como evidencia suplementaria; la evidencia principal es la validación anidada.': 'Its result is reported only as supplementary evidence; the main evidence is the nested validation.',
+    'Friedman (T3) trata los 25 pliegues como bloques aunque comparten clientes.': 'Friedman (T3) treats the 25 folds as blocks even though they share customers.',
+    'Se mantuvo por estar pre-registrada, pero se lee como complemento de T1, T2 y T4.': 'It was kept because it was pre-registered, but it is read as a complement to T1, T2 and T4.',
+    'KDDCup09 se evaluó con 2 repeticiones por su costo.': 'KDDCup09 was evaluated with 2 repetitions because of its cost.',
+    'Decisión tomada con los tiempos medidos y antes de ver desempeño; su «no es peor» se declara débil.': 'Decided from measured run times and before seeing performance; its "not worse" is declared weak.',
+    'La revisión de literatura se apoya en títulos y resúmenes.': 'The literature review relies on titles and abstracts.',
+    'Se declara como limitación; dos antecedentes (2010 y 2012) se analizaron solo por su resumen.': 'It is declared as a limitation; two prior works (2010 and 2012) were analyzed from their abstracts only.',
+    'Predicciones fuera de pliegue<br>de los expertos → pesos π<br>(MAP-EM)': 'Out-of-fold predictions<br>of the experts → weights π<br>(MAP-EM)',
+    'Protocolo congelado': 'Protocol frozen', 'Sello SHA-256': 'SHA-256 seal', 'Apertura del hold-out': 'Hold-out opened',
+    'Desviación declarada': 'Declared deviation', 'Cómo se mitiga': 'How it is mitigated', 'Qué se valida y cómo': 'What is validated and how',
+    'Todo lo que decide el modelo (hiperparámetros, pesos, umbral) se aprende dentro del pliegue de ajuste; el pliegue externo y el hold-out solo se usan para medir.':
+        'Everything the model decides (hyperparameters, weights, threshold) is learned inside the fitting fold; the outer fold and the hold-out are only used to measure.',
+    'Desviaciones declaradas': 'Declared deviations', 'Fuente: sección «Desviaciones del protocolo» del paper. Ninguna cambia qué se calculó.': 'Source: "Protocol deviations" section of the paper. None changes what was computed.',
+    'Telco · {n} clientes': 'Telco · {n} customers', 'Desarrollo · {n} clientes': 'Development · {n} customers',
+    'Hold-out {p} · {n}<br>sellado, se abre una vez': 'Hold-out {p} · {n}<br>sealed, opened once',
+    'Bucle externo: {r} repeticiones × {k} pliegues<br>= {e} evaluaciones': 'Outer loop: {r} repetitions × {k} folds<br>= {e} evaluations',
+    'Bucle interno: {i} pliegues<br>TPE · {t} evaluaciones<br>({a} aleatorias)': 'Inner loop: {i} folds<br>TPE · {t} evaluations<br>({a} random)',
+    'Modelo final con los {n}<br>→ una evaluación<br>en el hold-out': 'Final model with the {n}<br>→ one evaluation<br>on the hold-out',
+    'Etiqueta de Git protocolo-v1 (commit {c}): hipótesis, métricas, conjuntos, semillas, presupuesto y familia de 223 contrastes.': 'Git tag protocolo-v1 (commit {c}): hypotheses, metrics, datasets, seeds, budget and the family of 223 tests.',
+    'Huella de las {n} tablas del análisis confirmatorio, guardada antes de abrir el hold-out (sello_pre_holdout.json).': 'Fingerprint of the {n} tables of the confirmatory analysis, stored before opening the hold-out (sello_pre_holdout.json).',
+    'Modelo final entrenado con los {n} clientes de desarrollo y evaluado una sola vez en los {h} del hold-out.': 'Final model trained on the {n} development customers and evaluated once on the {h} hold-out customers.',
+    '{r} × {k} = {e} evaluaciones externas; en cada una, TPE con {t} evaluaciones ({a} aleatorias) sobre {i} pliegues internos. El hold-out de {h} clientes ({p}) se abrió una sola vez.':
+        '{r} × {k} = {e} outer evaluations; in each, TPE with {t} evaluations ({a} random) over {i} inner folds. The hold-out of {h} customers ({p}) was opened only once.',
+    'Fuga de información: qué evitamos': 'Data leakage: what we avoided', 'Pre-registro: línea de tiempo': 'Pre-registration: timeline',
+    'La fecha del protocolo sale de la ficha del modelo y la apertura del hold-out de metadata.json; la hora, el commit y el sello vienen del repositorio del experimento (src/constantes_paper.py).':
+        'The protocol date comes from the model card and the hold-out opening from metadata.json; the time, the commit and the seal come from the experiment repository (src/constantes_paper.py).',
+    'Protocolo y validación': 'Protocol and validation',
+    'Preprocesamiento (escalado y one-hot) dentro de cada pliegue: nunca ve datos de evaluación.': 'Preprocessing (scaling and one-hot) inside each fold: it never sees evaluation data.',
+    'Sin SMOTE ni remuestreo antes de partir: no se usa remuestreo en los modelos finales.': 'No SMOTE or resampling before splitting: the final models use no resampling.',
+    'Calibración de Platt dentro del pliegue de ajuste (cv = 3), no con el pliegue externo.': 'Platt calibration inside the fitting fold (cv = 3), not with the outer fold.',
+    'Hold-out sellado: separado antes de todo y evaluado una sola vez, después del sello SHA-256.': 'Sealed hold-out: split off before anything else and evaluated once, after the SHA-256 seal.',
+    'CRITERIO DE SUPERIORIDAD (R3)': 'SUPERIORITY CRITERION (R3)', 'Cumple {n} de 4 condiciones': 'Meets {n} of 4 conditions',
+    'Las cuatro condiciones se fijaron antes de correr los experimentos y deben cumplirse a la vez. Solo se cumple la primera, y por {d} de log-loss.':
+        'The four conditions were fixed before running the experiments and must all hold at once. Only the first one holds, and by {d} of log-loss.',
+})
