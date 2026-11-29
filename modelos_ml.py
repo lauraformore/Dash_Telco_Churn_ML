@@ -108,6 +108,7 @@ def leaderboard():
     return [note(T('Cómo se eligieron'), T('Cada benchmark se optimizó con TPE (30 evaluaciones por pliegue externo) minimizando el log-loss del pipeline calibrado con Platt, sin remuestreo. '
                                          'La tabla resume las 25 evaluaciones externas (5 repeticiones × 5 pliegues); el modelo propio está resaltado. Ordena o filtra cualquier columna.')),
             card(dcc.Checklist([{'label': ' ' + T('Incluir la ablación y los combinadores estándar'), 'value': 'si'}], [], id='lideres-ablacion', className='check'),
+                 html.P(T('Marca la casilla para ver los combinadores (pesos globales y stacking), que quedan por encima.'), className='insight'),
                  html.Div(tabla_lideres(), id='lideres-tabla')),
             chart(T('Log-loss externo con su intervalo de confianza'), f, T('Los intervalos de los cinco primeros se solapan casi por completo: RegionalMAPEM (resaltado) y la logística con splines empatan.'), 480, False),
             subhead(T('Mejor combinación de cada modelo base'), T('Selección sobre las 112 configuraciones (7 modelos × 4 balanceos × 4 optimizadores), por F1 medio externo.')),
@@ -330,10 +331,76 @@ def comparacion():
                  kpi(T('DIFERENCIA CRÍTICA'), round(fr['CD'], 2), 'Nemenyi, α = 0.05', '', 2), kpi(T('CONTRASTES CON HOLM'), len(t), T('{r} rechazan H0').format(r=rechazos))),
             chart(T('Diagrama de diferencia crítica · Telco, log-loss'), f, T('Rango medio de cada modelo en las 25 evaluaciones externas (1 = mejor). Las barras azules unen modelos que Nemenyi no distingue; '
                                                                              'RegionalMAPEM (resaltado) comparte grupo con la logística con splines, LightGBM, HistGradientBoosting y su propia ablación.'), 520, False),
+            *pruebas_en_palabras(t),
             card(html.H3(T('Familia confirmatoria de contrastes'), className='chart-title'),
                  html.P(T('Las 223 comparaciones pre-registradas del modelo propio contra cada rival, con p ajustado por Holm sobre toda la familia. Filtra por bloque, prueba o rival.'), className='muted'),
-                 table(vista, page_size=12, filter_action='native', decimals=5),
+                 html.Div([html.Span(T('Filtro rápido:'), className='muted')] + [html.Button(T(x), id={'type': 'familia-filtro', 'rival': k}, className='btn ghost small', n_clicks=0)
+                                                                                  for k, x in FILTROS_RIVAL], className='export-row filtro-rapido'),
+                 html.Div(id='familia-nota'),
+                 table(vista, id='tabla-familia', page_size=12, filter_action='native', decimals=5),
                  html.P(T('Contra la logística con splines en Telco: p Holm = 1 en las tres pruebas y δ de Cliff = −0,008, muy por debajo del umbral de 0,147.'), className='insight'))]
+
+
+BLOQUES = {'A1_principal_benchmarks': N('A1 · T1, T2 y T4 frente a los 11 benchmarks'), 'A2_principal_ablacion': N('A2 · ablación'),
+           'A3_principal_friedman': N('A3 · Friedman y Nemenyi'), 'B_principal_secundarias': N('B · F1 y AUC'), 'C_holdout': N('C · hold-out'),
+           'D_adicionales': N('D · tres conjuntos adicionales'), 'E_entre_conjuntos': N('E · entre conjuntos')}
+FILTROS_RIVAL = [('logistic_splines', N('Frente a splines')), ('hist_gb', N('Frente a HistGB')), ('logistic', N('Frente a la logística')), ('', N('Ver todas'))]
+PRUEBAS = [('T1', N('t corregida de Nadeau–Bengio'), N('Diferencias por pliegue aproximadamente normales; la varianza se infla con 1/25 + 1/4 porque los pliegues comparten clientes.'),
+            N('¿La diferencia media de log-loss es distinta de cero?')),
+           ('T2', N('Permutación pareada de signos (100 000 permutaciones)'), N('Solo que, bajo H0, el signo de cada diferencia por cliente es intercambiable.'),
+            N('¿Las pérdidas por cliente difieren más de lo que daría el azar?')),
+           ('T3', N('Friedman con Iman–Davenport y Nemenyi'), N('Rangos de los modelos en cada uno de los 25 pliegues, tratados como bloques.'),
+            N('¿Algún modelo difiere en rango medio? Nemenyi dice cuáles, con la diferencia crítica.')),
+           ('T4', N('Wilcoxon de rangos con signo'), N('Diferencias por pliegue simétricas alrededor de la mediana; no exige normalidad.'),
+            N('¿La mediana de las diferencias por pliegue es distinta de cero?'))]
+
+
+def composicion_familia(t):
+    """Contrastes y rechazos tras Holm por bloque, calculados con familia_resultados.csv."""
+    c = t.groupby('bloque').agg(n=('id', 'size'), rechazan=('p_holm', lambda p: int((p < .05).sum())))
+    return c.reindex([b for b in BLOQUES if b in c.index])
+
+
+def pruebas_en_palabras(t):
+    n = len(t); c = composicion_familia(t)
+    pruebas = pd.DataFrame({T('Prueba'): [f'{k} · {T(nom)}' for k, nom, _, _ in PRUEBAS], T('Qué supone'): [T(x) for _, _, x, _ in PRUEBAS], T('Qué responde'): [T(x) for _, _, _, x in PRUEBAS]})
+    comp = pd.DataFrame({T('Bloque'): [T(BLOQUES[b]) for b in c.index], T('Contrastes'): c.n.values, T('Rechazan tras Holm'): c.rechazan.values})
+    comp.loc[len(comp)] = [T('Total'), int(c.n.sum()), int(c.rechazan.sum())]
+    return [card(html.H3(T('Las cuatro pruebas'), className='chart-title'), table(pruebas, page_size=4, wrap=True),
+                 html.P(T('Las cuatro se aplican sobre los mismos 25 pliegues externos (T2, sobre las pérdidas por cliente). En el hold-out se usan permutación, McNemar y DeLong.'), className='insight')),
+            grid(card(html.H3(T('Tamaños de efecto'), className='chart-title'),
+                      html.Ul([html.Li(T(x).format(u=f'{CP.CLIFF_UMBRAL:.3f}', b=f'{CP.BOOTSTRAP_REPLICAS:,}', r=f'{CP.ROPE:.3f}')) for x in [
+                          N('δ de Cliff: probabilidad de que un pliegue del modelo propio gane menos la de que pierda; |δ| < {u} es despreciable.'),
+                          N('dz de Cohen: diferencia media pareada dividida entre su desviación estándar.'),
+                          N('IC bootstrap BCa del 95 % ({b} réplicas) para la diferencia media.'),
+                          N('Región de equivalencia (ROPE) de ±{r} en log-loss: diferencias menores se consideran prácticamente iguales.')]]),
+                      html.P(T('Significancia y tamaño del efecto se leen juntos: un p pequeño con δ despreciable no es una diferencia que importe.'), className='insight')),
+                 card(html.H3(T('Holm en tres pasos'), className='chart-title'),
+                      html.Ol([html.Li(T('Ordenar los {n} valores p de menor a mayor.').format(n=n)),
+                               html.Li(T('Comparar el menor con 0,05/{n} ≈ {u}; el siguiente con 0,05/{n1}, y así sucesivamente.').format(n=n, n1=n - 1, u=f'{.05 / n:.1e}')),
+                               html.Li(T('Detenerse en el primer p que no pasa: ese y todos los siguientes no rechazan.'))]),
+                      table(comp, page_size=len(comp)),
+                      html.P(T('{r} de {n} contrastes rechazan H0 tras Holm, ninguno contra la logística con splines en Telco.').format(r=int(c.rechazan.sum()), n=n), className='insight')))]
+
+
+def p_histgb_telco():
+    """Wilcoxon (T4) frente a HistGB en Telco, log-loss: p crudo y p Holm de familia_resultados.csv."""
+    t = a.resultado('familia_resultados.csv')
+    h = t[(t.modelo_b == 'hist_gb') & (t.dataset == 'telco') & (t.metrica == 'log_loss') & (t.prueba == 'T4')].iloc[0]
+    return float(h.p_crudo), float(h.p_holm)
+
+
+@callback(Output('tabla-familia', 'filter_query'), Output('familia-nota', 'children'), Input({'type': 'familia-filtro', 'rival': dash.ALL}, 'n_clicks'), State('lang', 'data'), prevent_initial_call=True)
+def filtrar_familia(_, lang='es'):
+    set_lang(lang)
+    rival = ctx.triggered_id['rival'] if ctx.triggered_id else ''
+    if not rival: return '', None
+    nota = None
+    if rival == 'hist_gb':
+        p, ph = p_histgb_telco()
+        nota = note(T('Evidencia débil, no diferencia demostrada'), T('Frente a HistGB en Telco, el Wilcoxon crudo es bajo (p = {p}), pero tras Holm sube a {ph}: no sobrevive a la corrección.').format(
+            p=f'{p:.3f}', ph=f'{ph:.3f}'), 'amber')
+    return '{%s} = "%s"' % (T('Rival'), nombre(rival)), nota
 
 
 # ---------------------------------------------------------------- modelo original

@@ -63,3 +63,17 @@ def test_protocolo_lee_el_diseno_de_los_datos_y_es_la_octava_pestana():
         s = js(modelos_ml.contenido(lang))
         assert nombre in s and '"value": "7"' in s.replace("'", '"')
     set_lang('es')
+
+
+# ---------------------------------------------------------------- etapa 3: comparación estadística
+def test_familia_de_223_suma_bien_por_bloque_y_holm_rechaza_110():
+    t = a.resultado('familia_resultados.csv'); t = t[t.calculada.astype(bool)]
+    c = modelos_ml.composicion_familia(t)
+    assert c.n.to_dict() == {'A1_principal_benchmarks': 33, 'A2_principal_ablacion': 15, 'A3_principal_friedman': 17, 'B_principal_secundarias': 44,
+                             'C_holdout': 3, 'D_adicionales': 99, 'E_entre_conjuntos': 12}
+    assert c.n.sum() == 223 and c.rechazan.sum() == 110
+    assert not (t[(t.modelo_b == 'logistic_splines') & (t.dataset == 'telco')].p_holm < .05).any()
+    p, ph = modelos_ml.p_histgb_telco()
+    assert p < .05 < ph                                                       # Wilcoxon crudo bajo, Holm alto
+    s = js(modelos_ml.comparacion())
+    assert 'Wilcoxon' in s and 'tabla-familia' in s and 'Holm en tres pasos' in s

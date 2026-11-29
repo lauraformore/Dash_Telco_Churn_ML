@@ -1217,3 +1217,40 @@ EN.update({
     'Las cuatro condiciones se fijaron antes de correr los experimentos y deben cumplirse a la vez. Solo se cumple la primera, y por {d} de log-loss.':
         'The four conditions were fixed before running the experiments and must all hold at once. Only the first one holds, and by {d} of log-loss.',
 })
+
+# ---------------------------------------------------------------- guía de sustentación · etapa 3: las pruebas en palabras
+EN.update({
+    'A1 · T1, T2 y T4 frente a los 11 benchmarks': 'A1 · T1, T2 and T4 against the 11 benchmarks', 'A2 · ablación': 'A2 · ablation', 'A3 · Friedman y Nemenyi': 'A3 · Friedman and Nemenyi',
+    'B · F1 y AUC': 'B · F1 and AUC', 'C · hold-out': 'C · hold-out', 'D · tres conjuntos adicionales': 'D · three additional datasets', 'E · entre conjuntos': 'E · across datasets',
+    'Frente a splines': 'Against splines', 'Frente a HistGB': 'Against HistGB', 'Frente a la logística': 'Against logistic', 'Ver todas': 'Show all',
+    't corregida de Nadeau–Bengio': 'Nadeau–Bengio corrected t',
+    'Diferencias por pliegue aproximadamente normales; la varianza se infla con 1/25 + 1/4 porque los pliegues comparten clientes.': 'Per-fold differences roughly normal; the variance is inflated by 1/25 + 1/4 because folds share customers.',
+    '¿La diferencia media de log-loss es distinta de cero?': 'Is the mean log-loss difference different from zero?',
+    'Permutación pareada de signos (100 000 permutaciones)': 'Paired sign permutation (100,000 permutations)',
+    'Solo que, bajo H0, el signo de cada diferencia por cliente es intercambiable.': 'Only that, under H0, the sign of each per-customer difference is exchangeable.',
+    '¿Las pérdidas por cliente difieren más de lo que daría el azar?': 'Do the per-customer losses differ more than chance would give?',
+    'Friedman con Iman–Davenport y Nemenyi': 'Friedman with Iman–Davenport and Nemenyi',
+    'Rangos de los modelos en cada uno de los 25 pliegues, tratados como bloques.': 'Ranks of the models in each of the 25 folds, treated as blocks.',
+    '¿Algún modelo difiere en rango medio? Nemenyi dice cuáles, con la diferencia crítica.': 'Does any model differ in mean rank? Nemenyi says which ones, with the critical difference.',
+    'Wilcoxon de rangos con signo': 'Wilcoxon signed-rank',
+    'Diferencias por pliegue simétricas alrededor de la mediana; no exige normalidad.': 'Per-fold differences symmetric around the median; normality is not required.',
+    '¿La mediana de las diferencias por pliegue es distinta de cero?': 'Is the median of the per-fold differences different from zero?',
+    'Total': 'Total', 'Qué supone': 'What it assumes', 'Qué responde': 'What it answers', 'Contrastes': 'Tests', 'Rechazan tras Holm': 'Reject after Holm',
+    'Evidencia débil, no diferencia demostrada': 'Weak evidence, not a demonstrated difference',
+    'Marca la casilla para ver los combinadores (pesos globales y stacking), que quedan por encima.': 'Tick the box to see the combiners (global weights and stacking), which rank above.',
+    'Las cuatro pruebas': 'The four tests',
+    'Las cuatro se aplican sobre los mismos 25 pliegues externos (T2, sobre las pérdidas por cliente). En el hold-out se usan permutación, McNemar y DeLong.':
+        'All four are applied to the same 25 outer folds (T2, to the per-customer losses). On the hold-out, permutation, McNemar and DeLong are used.',
+    'Tamaños de efecto': 'Effect sizes',
+    'Significancia y tamaño del efecto se leen juntos: un p pequeño con δ despreciable no es una diferencia que importe.': 'Significance and effect size are read together: a small p with a negligible δ is not a difference that matters.',
+    'Holm en tres pasos': 'Holm in three steps',
+    'Frente a HistGB en Telco, el Wilcoxon crudo es bajo (p = {p}), pero tras Holm sube a {ph}: no sobrevive a la corrección.': 'Against HistGB on Telco, the raw Wilcoxon is low (p = {p}), but after Holm it rises to {ph}: it does not survive the correction.',
+    'Filtro rápido:': 'Quick filter:', 'Detenerse en el primer p que no pasa: ese y todos los siguientes no rechazan.': 'Stop at the first p that fails: that one and all the following do not reject.',
+    '{r} de {n} contrastes rechazan H0 tras Holm, ninguno contra la logística con splines en Telco.': '{r} of {n} tests reject H0 after Holm, none against logistic with splines on Telco.',
+    'δ de Cliff: probabilidad de que un pliegue del modelo propio gane menos la de que pierda; |δ| < {u} es despreciable.': "Cliff's δ: probability that a fold of our model wins minus the probability that it loses; |δ| < {u} is negligible.",
+    'dz de Cohen: diferencia media pareada dividida entre su desviación estándar.': "Cohen's dz: mean paired difference divided by its standard deviation.",
+    'IC bootstrap BCa del 95 % ({b} réplicas) para la diferencia media.': '95 % BCa bootstrap CI ({b} replicates) for the mean difference.',
+    'Región de equivalencia (ROPE) de ±{r} en log-loss: diferencias menores se consideran prácticamente iguales.': 'Region of practical equivalence (ROPE) of ±{r} in log-loss: smaller differences count as practically equal.',
+    'Ordenar los {n} valores p de menor a mayor.': 'Sort the {n} p-values from smallest to largest.',
+    'Comparar el menor con 0,05/{n} ≈ {u}; el siguiente con 0,05/{n1}, y así sucesivamente.': 'Compare the smallest with 0.05/{n} ≈ {u}; the next with 0.05/{n1}, and so on.',
+})

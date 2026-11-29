@@ -889,3 +889,7 @@ html[data-theme=light] .num-input { background: #fff; border-color: #cbd5e1; col
 .timeline li:last-child::before { background: var(--coral); }
 .timeline .tl-fecha { display: block; font-family: var(--display); font-size: 12px; color: var(--muted); letter-spacing: .04em; }
 .timeline p.muted { margin: 2px 0 0; font-size: 13px; }
+/* Modelos finales tiene ocho pestañas: más compactas para que quepan en una pantalla de proyector (1280 px) */
+#modelos-tabs { gap: 3px !important; }
+#modelos-tabs .tab { padding-left: 10px !important; padding-right: 10px !important; }
+.filtro-rapido { flex-wrap: wrap; gap: 8px; align-items: center; }
