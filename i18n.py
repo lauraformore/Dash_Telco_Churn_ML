@@ -1305,3 +1305,54 @@ EN.update({
     'Propusimos una regla nueva con garantía en los pesos; no supera a la logística con splines; la ablación muestra que el prior ayuda y las regiones no.':
         'We proposed a new rule with a guarantee on the weights; it does not beat logistic with splines; the ablation shows that the prior helps and the regions do not.',
 })
+
+# ---------------------------------------------------------------- guía de sustentación · etapa 6: página Guía
+EN.update({
+    'Problema, datos y preparación': 'Problem, data and preparation', 'El modelo propio frente a la literatura': 'Our model versus the literature',
+    'Teoría: ecuaciones, prior y Proposición 1': 'Theory: equations, prior and Proposition 1', 'Cómo se eligieron los modelos y el protocolo': 'How the models were chosen and the protocol',
+    'Validación anidada y pre-registro': 'Nested validation and pre-registration', 'Resultados y pruebas estadísticas': 'Results and statistical tests',
+    'Pesos por región, predicción y diagnóstico': 'Weights by region, prediction and diagnostics', 'Ficha, limitaciones y conclusiones': 'Model card, limitations and conclusions',
+    'Preguntas': 'Questions', 'Guía': 'Guide', 'Guía de sustentación': 'Defense guide',
+    '¿Qué garantiza exactamente la Proposición 1?': 'What exactly does Proposition 1 guarantee?',
+    'Con las regiones fijas, F es cóncava y el MAP-EM sube en cada iteración hasta el óptimo global de los pesos. No cubre la mezcla gaussiana de las regiones ni promete generalizar mejor.':
+        'With the regions fixed, F is concave and the MAP-EM climbs at every iteration to the global optimum of the weights. It does not cover the Gaussian mixture of the regions, nor does it promise better generalization.',
+    '¿Por qué Holm y no Bonferroni, o ninguna corrección?': 'Why Holm and not Bonferroni, or no correction?',
+    'Son {n} contrastes en una sola familia fijada antes de correr: sin corregir, alguno saldría significativo por azar. Holm controla el error de familia igual que Bonferroni, pero es más potente; el umbral más exigente es {u}.':
+        'There are {n} tests in a single family fixed before running: without correction, some would come out significant by chance. Holm controls the family-wise error like Bonferroni, but is more powerful; the strictest threshold is {u}.',
+    '¿Por qué log-loss y no F1?': 'Why log-loss and not F1?',
+    'El log-loss evalúa la probabilidad completa y es una regla de puntuación propia; el F1 depende del umbral. La elección se hizo después de los pilotos, pero antes de congelar el protocolo, y está declarada como desviación.':
+        'Log-loss evaluates the whole probability and is a proper scoring rule; F1 depends on the threshold. The choice was made after the pilots but before freezing the protocol, and it is declared as a deviation.',
+    '¿Empatar significa que no hay diferencia?': 'Does a tie mean there is no difference?',
+    'No: no rechazar no prueba igualdad. Lo que sí dicen los datos es que la diferencia ({d}) y el δ de Cliff ({c}) son despreciables, y la prueba bayesiana da {e} de probabilidad de equivalencia práctica (ROPE ±0,001).':
+        "No: failing to reject does not prove equality. What the data do say is that the difference ({d}) and Cliff's δ ({c}) are negligible, and the Bayesian test gives a {e} probability of practical equivalence (ROPE ±0.001).",
+    '¿Y frente a HistGradientBoosting?': 'And against HistGradientBoosting?',
+    'En Telco el Wilcoxon crudo da p = {p}, pero tras Holm sube a {ph}. Es evidencia débil, no una diferencia demostrada.': 'On Telco the raw Wilcoxon gives p = {p}, but after Holm it rises to {ph}. It is weak evidence, not a demonstrated difference.',
+    '¿No es un problema que el hold-out ya se hubiera usado?': "Isn't it a problem that the hold-out had already been used?",
+    'Sí, y está declarado. Por eso el hold-out es evidencia suplementaria; la evidencia principal es la validación anidada 5 × 5, y sus tablas se sellaron con SHA-256 antes de abrirlo.':
+        'Yes, and it is declared. That is why the hold-out is supplementary evidence; the main evidence is the 5 × 5 nested validation, whose tables were sealed with SHA-256 before opening it.',
+    '¿Cuánto cuesta usar RegionalMAPEM?': 'How much does it cost to use RegionalMAPEM?',
+    'Necesita a los 11 expertos: {ms} ms por cliente frente a {ms_spl} ms de la logística con splines, y unos {mb} MB entre todos los modelos frente a {mb_spl} MB. Con el mismo log-loss, la logística con splines es más barata.':
+        'It needs all 11 experts: {ms} ms per customer versus {ms_spl} ms for logistic with splines, and about {mb} MB across all the models versus {mb_spl} MB. With the same log-loss, logistic with splines is cheaper.',
+    '¿Las regiones no son arbitrarias? ¿Aportan algo?': "Aren't the regions arbitrary? Do they add anything?",
+    'Se fijaron con una regla general, sin mirar desempeño. En Telco no aportan: los pesos globales (K = 1) logran {k1} frente a {orig} del modelo completo. El prior sí ayuda: sin él, el log-loss sube a {sp}.':
+        'They were fixed with a general rule, without looking at performance. In Telco they add nothing: the global weights (K = 1) reach {k1} versus {orig} for the full model. The prior does help: without it, log-loss rises to {sp}.',
+    '¿Qué significa el conjunto conforme?': 'What does the conformal set mean?',
+    'Con cobertura nominal del 90 %, el conjunto contiene la clase real en el {cob} de los clientes de la validación. Si trae las dos clases ({dos} de los clientes), el modelo no tiene certeza suficiente.':
+        'With 90 % nominal coverage, the set contains the true class for {cob} of the validation customers. If it holds both classes ({dos} of the customers), the model is not certain enough.',
+    '¿Por qué no usaron SMOTE en los modelos finales?': "Why didn't you use SMOTE in the final models?",
+    'SMOTE ayuda al F1, pero distorsiona las probabilidades. Como la métrica es el log-loss, el desbalance se trata como parte del problema probabilístico y Platt corrige la escala, dentro del pliegue.':
+        'SMOTE helps F1 but distorts the probabilities. Since the metric is log-loss, imbalance is treated as part of the probabilistic problem and Platt fixes the scale, inside the fold.',
+    'Análisis exploratorio · 6 · Resumen': 'Exploratory analysis · 6 · Summary', 'Preprocesamiento · 1 · Pasos': 'Preprocessing · 1 · Steps',
+    'Modelo original: Descripción y Diferencias con la literatura': 'Original model: Description and Differences from the literature',
+    'Modelo original: Ecuaciones, Prior, Proposición 1, Pseudocódigo, Convergencia': 'Original model: Equations, Prior, Proposition 1, Pseudocode, Convergence',
+    'Tabla de líderes · Cómo se eligieron': 'Leaderboard · How they were chosen', 'Modelo original · Veredicto': 'Original model · Verdict',
+    'Modelo original · Pesos por región': 'Original model · Weights by region',
+    'Quién habla, de qué, cuántos minutos y por dónde hacer clic. Cada ruta lleva a la pestaña exacta.': 'Who speaks, about what, for how many minutes and where to click. Each route opens the exact tab.',
+    'Turnos': 'Turns', '15 minutos de exposición y 5 de preguntas.': '15 minutes of presentation and 5 of questions.', 'Preguntas probables': 'Likely questions',
+    'Respuestas de una a tres líneas; las cifras salen de los resultados.': 'One- to three-line answers; the figures come from the results.', 'Antes de empezar': 'Before you start',
+    'Abre el Dash unos minutos antes: la predicción del cliente de demostración (0365-GXEZS) se calcula sola en segundo plano y luego aparece al instante.':
+        'Open the dashboard a few minutes early: the prediction for the demo customer (0365-GXEZS) is computed in the background and then appears instantly.',
+    'Mostrar u ocultar el cronómetro': 'Show or hide the timer', 'CRONÓMETRO': 'TIMER',
+    'Cuenta regresiva de 15:00 con marcas en cada cambio de turno. Queda flotando en la esquina inferior izquierda mientras navegas.': 'A 15:00 countdown with marks at each change of turn. It floats in the bottom-left corner while you navigate.',
+    'Turno': 'Turn', 'Habla': 'Speaker', 'Tema': 'Topic', 'Minutos': 'Minutes', 'Ruta de clics': 'Click route',
+})

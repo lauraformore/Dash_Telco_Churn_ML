@@ -17,6 +17,7 @@ from sklearn.metrics import roc_curve, roc_auc_score, confusion_matrix
 import analytics as a
 import chatbot
 import eda
+import guia
 import modelos_ml
 from i18n import EN, T, N, set_lang, get_lang
 from icons import icon
@@ -55,7 +56,7 @@ def bar_labels(f, values, cats, at, fmt='{:.3f}', horizontal=True):
 
 NAV = [('introduccion', N('Introducción'), 'signal'), ('eda', N('Análisis exploratorio'), 'chart'), ('preprocesamiento', N('Preprocesamiento'), 'flask'),
        ('modelado', N('Modelado avanzado'), 'trophy'), ('modelos_ml', N('Modelos finales'), 'network'), ('conclusiones', N('Conclusiones'), 'flag'), ('autoras', N('Autoras'), 'users')]
-TITLES = {'inicio': N('Inicio'), **{k: t for k, t, _ in NAV}}
+TITLES = {'inicio': N('Inicio'), **{k: t for k, t, _ in NAV}, 'guia': N('Guía')}
 CHAPTER = {'introduccion': 'intro', 'eda': 'EDA_', 'preprocesamiento': 'PREPROCESAMIENTO', 'modelado': 'MODELADO_AVANZADO'}
 DATA_PAGES = {'eda'}
 
@@ -902,7 +903,7 @@ def pretty(feature):
 
 
 PAGES = {'inicio': lambda d: cover(), 'introduccion': introduccion, 'eda': eda_page, 'preprocesamiento': preprocesamiento, 'modelado': modelado,
-         'modelos_ml': lambda d: modelos_ml.contenido(get_lang()), 'conclusiones': conclusiones, 'autoras': autoras}
+         'modelos_ml': lambda d: modelos_ml.contenido(get_lang()), 'conclusiones': conclusiones, 'autoras': autoras, 'guia': guia.pagina}
 
 # ---------------------------------------------------------------- layout
 TICKER = [N('Contrato mes a mes: 42.7 % de abandono'), N('Fibra óptica: 42.1 %'), N('Cheque electrónico: 45.7 %'), N('Primer año: el periodo más frágil'),
@@ -926,6 +927,7 @@ app.layout = html.Div([
         html.Nav([dcc.Link([icon(i, 'nav-i'), html.Span(id='nav-t-' + k)], href='#' + k, id='nav-' + k, className='nav-link') for k, _, i in NAV], className='nav'),
         html.Div([html.Div([html.Button('ES', id='lang-es', className='seg', n_clicks=0), html.Button('EN', id='lang-en', className='seg', n_clicks=0)], className='segmented', id='lang-switch'),
                   html.Button([icon('sun', 'sun'), icon('moon', 'moon')], id='theme-btn', className='icon-btn', n_clicks=0),
+                  dcc.Link([icon('flag', 'sm'), html.Span(id='guia-t', className='book-btn-t')], href='#guia', id='guia-link', className='btn small'),
                   html.A([icon('book', 'sm'), html.Span('Jupyter Book', className='book-btn-t')], href=BOOK, target='_blank', className='btn small')], className='top-actions')], className='topbar', id='topbar'),
     html.Div(id='ticker', className='ticker'),
     html.Div([field('', dropdown('split', ['train', 'test', 'all'], 'train'), id='f-split'),
@@ -936,20 +938,21 @@ app.layout = html.Div([
     html.Main(id='content'),
     html.Footer(id='footer', className='footer'),
     chatbot.layout(),
+    guia.cronometro(),
     dcc.Download(id='download')], id='shell')
 
 
 @app.callback(Output('logo-text', 'children'), *[Output('nav-t-' + k, 'children') for k, _, _ in NAV], Output('ticker', 'children'),
               Output('f-split', 'children'), Output('f-contract', 'children'), Output('f-internet', 'children'), Output('f-tenure', 'children'), Output('reset-t', 'children'),
               Output('split', 'options'), Output('contract', 'options'), Output('internet', 'options'), Output('footer', 'children'),
-              Output('lang-es', 'className'), Output('lang-en', 'className'), Output('theme-btn', 'title'), Input('lang', 'data'))
+              Output('lang-es', 'className'), Output('lang-en', 'className'), Output('theme-btn', 'title'), Output('guia-t', 'children'), Input('lang', 'data'))
 def chrome(lang):
     """Textos fijos de la interfaz: se recalculan solo al cambiar de idioma."""
     set_lang(lang)
     footer = [html.Span(T('Señal perdida · Telco Customer Churn')), html.Span('Laura Rivera & Natalý Cárdenas · Universidad del Norte')]
     return ([html.B(T('Señal')), ' ' + T('perdida')], *[T(t) for _, t, _ in NAV], ticker(),
             T('Universo'), T('Contrato'), T('Internet'), T('Antigüedad (meses)'), T('Restablecer'), split_options(), contract_options(), internet_options(), footer,
-            'seg on' if lang != 'en' else 'seg', 'seg on' if lang == 'en' else 'seg', T('Cambiar tema claro / oscuro'))
+            'seg on' if lang != 'en' else 'seg', 'seg on' if lang == 'en' else 'seg', T('Cambiar tema claro / oscuro'), T('Guía'))
 
 
 @app.callback(Output('lang', 'data'), Input('lang-es', 'n_clicks'), Input('lang-en', 'n_clicks'), prevent_initial_call=True)
@@ -961,13 +964,28 @@ def choose_lang(_es, _en): return 'en' if ctx.triggered_id == 'lang-en' else 'es
 def route(hash_, lang, split, contract, internet, tenure):
     set_lang(lang)
     modelos_ml.precalentar()      # en segundo plano y una sola vez: el cliente de demostración queda listo antes de abrir Modelos finales
-    key = (hash_ or '#inicio').lstrip('#')
+    key, _, pestana = (hash_ or '#inicio').lstrip('#').partition('/')     # #pagina/n abre la pestaña n (enlaces de la Guía)
     if key not in PAGES: key = 'inicio'
     if ctx.triggered_id in {'split', 'contract', 'internet', 'tenure'} and key not in DATA_PAGES:
         return (no_update,) * (len(NAV) + 3)
     d = a.cohort(split, contract, internet, tenure)
-    return (html.Div(PAGES[key](d), className='page ' + key), *['nav-link on' if key == k else 'nav-link' for k, _, _ in NAV],
+    return (html.Div(abrir_pestana(PAGES[key](d), pestana), className='page ' + key), *['nav-link on' if key == k else 'nav-link' for k, _, _ in NAV],
             {} if key in DATA_PAGES else {'display': 'none'}, 'shell cover-mode' if key == 'inicio' else 'shell')
+
+
+def abrir_pestana(pagina, pestana):
+    """Deja seleccionada la pestaña `pestana` (posición desde 0) del primer grupo de pestañas de la página."""
+    if not pestana.isdigit(): return pagina
+    pila = [pagina]
+    while pila:
+        c = pila.pop(0)
+        if isinstance(c, dcc.Tabs):
+            if int(pestana) < len(c.children): c.value = pestana
+            return pagina
+        hijos = c if isinstance(c, (list, tuple)) else getattr(c, 'children', None)
+        if isinstance(hijos, (list, tuple)): pila.extend(hijos)
+        elif hijos is not None and not isinstance(hijos, (str, int, float)): pila.append(hijos)
+    return pagina
 
 
 @app.callback(Output('split', 'value'), Output('contract', 'value'), Output('internet', 'value'), Output('tenure', 'value'), Input('reset', 'n_clicks'), prevent_initial_call=True)
@@ -1300,7 +1318,7 @@ chatbot.register(app)
 app.clientside_callback("function(n, t){ if(!n) return window.dash_clientside.no_update; return t === 'light' ? 'dark' : 'light'; }",
                         Output('theme', 'data'), Input('theme-btn', 'n_clicks'), State('theme', 'data'), prevent_initial_call=True)
 app.clientside_callback("function(t){ document.documentElement.dataset.theme = t || 'dark'; return t || 'dark'; }", Output('theme-btn', 'value'), Input('theme', 'data'))
-app.clientside_callback("function(h, l){window.scrollTo({top:0,behavior:'smooth'});document.documentElement.lang=l||'es';var k=(h||'#inicio').slice(1);"
+app.clientside_callback("function(h, l){window.scrollTo({top:0,behavior:'smooth'});document.documentElement.lang=l||'es';var k=(h||'#inicio').slice(1).split('/')[0];"
                         "var T=" + json.dumps({'es': TITLES, 'en': {k: EN.get(v, v) for k, v in TITLES.items()}}) + "[l==='en'?'en':'es'];"
                         "document.title=(T[k]||T.inicio)+(l==='en'?' · Lost signal':' · Señal perdida');return '';}",
                         Output('footer', 'title'), Input('url', 'hash'), Input('lang', 'data'))

@@ -108,3 +108,44 @@ def test_conclusiones_tienen_limitaciones_trabajo_futuro_y_una_frase():
         for c in claves: assert c in texto, c
         assert texto.count('KDDCup09') == 1                    # la limitación no se duplica
     set_lang('es')
+
+
+# ---------------------------------------------------------------- etapa 6: guía
+def test_guia_rutas_abren_la_pestana_indicada_y_respuestas_salen_de_los_datos():
+    import app
+    import guia
+    assert [t[0] for t in guia.TURNOS] == ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'P']
+    assert guia.TURNOS[-2][4] == guia.EXPOSICION == 900 and all(a < b for *_, a, b, _ in guia.TURNOS)
+    d = a.cohort('train', 'Todos', 'Todos', [0, 72])
+    etiquetas = {'modelos_ml': ['Tabla de líderes', 'Predicción en vivo', 'Diagnóstico', 'Interpretabilidad global', 'Comparación estadística',
+                                'Modelo original', 'Ficha del modelo', 'Protocolo y validación']}
+    set_lang('es')
+    for *_, ruta in guia.TURNOS:
+        for _, destino in ruta:
+            clave, _, n = destino.lstrip('#').partition('/')
+            assert clave in app.PAGES
+            if n:
+                pag = app.abrir_pestana(app.PAGES[clave](d), n)
+                s = json.loads(js(pag))
+                tabs = []
+                def busca(x):
+                    if isinstance(x, dict):
+                        if x.get('type') == 'Tabs': tabs.append(x['props'])
+                        for v in x.values(): busca(v)
+                    elif isinstance(x, list):
+                        for v in x: busca(v)
+                busca(s)
+                assert tabs[0]['value'] == n
+                if clave in etiquetas: assert tabs[0]['children'][int(n)]['props']['label'] == etiquetas[clave][int(n)]
+    r = guia.respuestas()
+    assert len(r) == 10 and all(q and t for q, t in r)
+    x = guia.datos_respuestas()
+    assert x['n'] == 223 and round(x['equiv'], 4) == .9968 and x['p_hgb'] < .05 < x['ph_hgb']
+    assert x['ll_k1'] < x['ll_orig'] < x['ll_sin_prior']           # las regiones no aportan; el prior sí
+    for lang in ('es', 'en'):
+        set_lang(lang)
+        s = js(app.PAGES['guia'](d))
+        assert ('Defense guide' in s) == (lang == 'en') and '#modelos_ml/7' in s
+    set_lang('es')
+    faltan = sorted({t for t in textos('guia.py') if t not in EN})
+    assert not faltan, faltan

@@ -894,3 +894,27 @@ html[data-theme=light] .num-input { background: #fff; border-color: #cbd5e1; col
 #modelos-tabs .tab { padding-left: 10px !important; padding-right: 10px !important; }
 .filtro-rapido { flex-wrap: wrap; gap: 8px; align-items: center; }
 .una-frase h2 { font-size: 22px; line-height: 1.35; margin: 6px 0 0; }
+.guia-crono { display: flex; justify-content: space-between; align-items: center; gap: 18px; flex-wrap: wrap; }
+.guia-tabla { width: 100%; border-collapse: collapse; font-size: 14px; }
+.guia-tabla th { text-align: left; color: var(--text); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--line2); }
+.guia-tabla td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--soft); }
+.guia-tabla .nowrap { white-space: nowrap; }
+.rutas { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip-link.ruta { font-size: 12.5px; }
+.preguntas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+.pregunta summary { font-weight: 600; color: var(--text); cursor: pointer; }
+.pregunta p { margin: 8px 0 2px; font-size: 14px; }
+@media (max-width: 900px) { .preguntas { grid-template-columns: 1fr; } }
+.crono { position: fixed; left: 18px; bottom: 18px; z-index: 60; width: 240px; padding: 12px 14px; border-radius: 16px; background: var(--table-cell); border: 1px solid var(--line2); box-shadow: 0 16px 40px rgba(0, 0, 0, .28); }
+.crono.oculto { display: none; }
+.crono-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.crono-head strong { font-family: var(--display); font-size: 30px; color: var(--text); font-variant-numeric: tabular-nums; }
+.crono-head strong.fuera { color: var(--coral); }
+.crono-head span { font-size: 13px; color: var(--muted); }
+.crono-bar { position: relative; height: 8px; margin: 10px 0; border-radius: 6px; background: var(--line); overflow: hidden; }
+.crono-fill { height: 100%; width: 0; background: linear-gradient(90deg, var(--cyan), var(--coral)); }
+.crono-bar i { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--text); opacity: .45; }
+.crono-btns { display: flex; gap: 6px; }
+.crono-btns .btn { min-width: 40px; justify-content: center; }
+/* el botón de la Guía cabe en la barra superior a 1280 px */
+@media (max-width: 1400px) { .top-actions { gap: 5px; } #guia-link { padding-left: 6px; padding-right: 6px; } }
