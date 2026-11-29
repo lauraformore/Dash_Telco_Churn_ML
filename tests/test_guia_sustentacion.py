@@ -94,3 +94,17 @@ def test_cifras_de_referencia_se_calculan_desde_los_datos():
     assert round(pr * 100, 2) == 34.95 and pr >= u and round(u, 3) == .320 and 1 - pr <= q and pr <= q    # alerta y conjunto con las dos clases
     s = js(modelos_ml.diagnostico_salida('RegionalMAPEM', 'validacion_r0'))
     assert 'predicciones agrupadas' in s and 'media de 25 evaluaciones' in s
+
+
+# ---------------------------------------------------------------- etapa 5: conclusiones
+def test_conclusiones_tienen_limitaciones_trabajo_futuro_y_una_frase():
+    import app
+    d = a.cohort('train', 'Todos', 'Todos', [0, 72])
+    for lang, claves in (('es', ['EN UNA FRASE', 'De dónde sale', 'Poda de expertos', 'La garantía teórica cubre solo los pesos.']),
+                         ('en', ['IN ONE SENTENCE', 'Where it comes from', 'Expert pruning', 'The theoretical guarantee covers only the weights.'])):
+        set_lang(lang)
+        s = json.loads(js(app.PAGES['conclusiones'](d)))
+        texto = json.dumps(s, ensure_ascii=False)
+        for c in claves: assert c in texto, c
+        assert texto.count('KDDCup09') == 1                    # la limitación no se duplica
+    set_lang('es')

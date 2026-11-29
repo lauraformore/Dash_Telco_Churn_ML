@@ -1276,3 +1276,32 @@ EN.update({
     'Dos cifras de cobertura: validación anidada {v} (promedio de los 5 pliegues externos de la repetición 0, conforme.csv) y hold-out del modelo final {h}. Versión simplificada: aquí se usa un solo umbral q para las dos clases; el paper describe una versión condicionada por clase.':
         'Two coverage figures: nested validation {v} (mean of the 5 outer folds of repetition 0, conforme.csv) and hold-out of the final model {h}. Simplified version: a single threshold q is used here for both classes; the paper describes a class-conditional version.',
 })
+
+# ---------------------------------------------------------------- guía de sustentación · etapa 5: conclusiones y limitaciones
+EN.update({
+    'La garantía teórica cubre solo los pesos.': 'The theoretical guarantee covers only the weights.',
+    'La Proposición 1 no dice nada de las regiones (la mezcla gaussiana no es cóncava) ni de la generalización.': 'Proposition 1 says nothing about the regions (the Gaussian mixture is not concave) or about generalization.',
+    'Paper, Proposición 1 y alcance de la garantía': 'Paper, Proposition 1 and scope of the guarantee',
+    'Cuatro conjuntos no dan potencia a las pruebas entre conjuntos.': 'Four datasets give no power to the across-dataset tests.', 'Paper, limitación (i)': 'Paper, limitation (i)',
+    'Su «no es significativamente peor» es una afirmación débil.': 'Its "not significantly worse" is a weak claim.', 'Paper, limitación (ii) y protocolo': 'Paper, limitation (ii) and protocol',
+    'Regiones fijas, construidas solo con variables continuas.': 'Fixed regions, built only from continuous variables.',
+    'Regiones supervisadas o con categóricas podrían ver heterogeneidad que estas no ven.': 'Supervised regions or ones with categorical variables might see heterogeneity these do not.',
+    'Paper, limitación (iii)': 'Paper, limitation (iii)', 'Literatura revisada por títulos y resúmenes.': 'Literature reviewed by titles and abstracts.',
+    'Algún antecedente pudo leerse de forma incompleta; dos se analizaron solo por su resumen.': 'Some prior work may have been read incompletely; two were analyzed from their abstracts only.',
+    'Paper, limitación (v)': 'Paper, limitation (v)', 'El hold-out se había usado antes.': 'The hold-out had been used before.',
+    'Por eso su evaluación es evidencia suplementaria y no confirmatoria.': 'That is why its evaluation is supplementary, not confirmatory, evidence.',
+    'Paper, desviaciones (ii) y (iii)': 'Paper, deviations (ii) and (iii)', 'Datos sintéticos de un operador, sin costos de intervención.': 'Synthetic data from one operator, without intervention costs.',
+    'No garantizan anticipar el abandono futuro y el log-loss no se traduce en dinero.': 'They do not guarantee anticipating future churn, and log-loss does not translate into money.',
+    'Paper, limitación (vi)': 'Paper, limitation (vi)', 'Conjuntos con segmentos distintos': 'Datasets with distinct segments',
+    'Si la fiabilidad de los expertos cambia entre segmentos, las regiones deberían aportar; en Telco casi no cambia.': "If the experts' reliability changes across segments, the regions should help; in Telco it barely changes.",
+    'Regiones supervisadas por desacuerdo': 'Regions supervised by disagreement',
+    'Definir las regiones donde los expertos discrepan, en lugar de solo por las variables continuas.': 'Define the regions where the experts disagree, instead of only by the continuous variables.',
+    'Poda de expertos': 'Expert pruning',
+    'Varios expertos tienen peso casi nulo: quitarlos podría bajar el costo de predecir con poco cambio en la probabilidad.': 'Several experts have near-zero weight: removing them could lower the prediction cost with little change in the probability.',
+    'Mezcla de expertos de punta a punta': 'End-to-end mixture of experts',
+    'Comparar con un modelo que entrena expertos y compuerta a la vez, para medir lo que cuesta congelarlos.': 'Compare with a model that trains experts and gate together, to measure what freezing them costs.',
+    'Limitación': 'Limitation', 'Por qué importa': 'Why it matters', 'De dónde sale': 'Where it comes from', 'Trabajo futuro': 'Future work', 'Razón': 'Reason',
+    'TRABAJO FUTURO': 'FUTURE WORK', 'EN UNA FRASE': 'IN ONE SENTENCE',
+    'Propusimos una regla nueva con garantía en los pesos; no supera a la logística con splines; la ablación muestra que el prior ayuda y las regiones no.':
+        'We proposed a new rule with a guarantee on the weights; it does not beat logistic with splines; the ablation shows that the prior helps and the regions do not.',
+})

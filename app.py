@@ -819,10 +819,20 @@ def conclusiones(d):
              ('gauge', N('Las regiones no aportan en Telco'), N('La fiabilidad relativa de los expertos casi no cambia entre tipos de cliente; el prior de Dirichlet protege al modelo, pero la ponderación local no mejora al ensamble global.')),
              ('hourglass', N('Buscar puede costar menos'), N('Successive Halving igualó el F1 de una búsqueda completa en Random Forest y SVM con 3.7× y 7.1× menos tiempo; en XGBoost no conviene.')),
              ('flame', N('El costo está en el núcleo del algoritmo'), N('La logística con splines busca en 55 s, predice en 0.11 s por 1,000 clientes y pesa 0.04 MB.'))]
-    limits = [N('Un solo conjunto principal: las conclusiones confirmatorias son sobre Telco.'), N('KDDCup09 se evaluó con 2 repeticiones por costo de cómputo.'),
-              N('Los datos son una foto sintética de un operador: no garantizan anticipar el abandono futuro.'), N('Sin costos de intervención, el log-loss no se traduce en dinero.')]
-    steps = [(N('Validación temporal'), N('Evaluar en clientes futuros.')), (N('Costos explícitos'), N('Elegir el umbral con el costo de cada error.')),
-             (N('Datos con más heterogeneidad'), N('Probar el mecanismo en conjuntos con segmentos de negocio claramente distintos o más variables de uso.'))]
+    limits = [(N('La garantía teórica cubre solo los pesos.'), N('La Proposición 1 no dice nada de las regiones (la mezcla gaussiana no es cóncava) ni de la generalización.'), N('Paper, Proposición 1 y alcance de la garantía')),
+              (N('Un solo conjunto principal: las conclusiones confirmatorias son sobre Telco.'), N('Cuatro conjuntos no dan potencia a las pruebas entre conjuntos.'), N('Paper, limitación (i)')),
+              (N('KDDCup09 se evaluó con 2 repeticiones por costo de cómputo.'), N('Su «no es significativamente peor» es una afirmación débil.'), N('Paper, limitación (ii) y protocolo')),
+              (N('Regiones fijas, construidas solo con variables continuas.'), N('Regiones supervisadas o con categóricas podrían ver heterogeneidad que estas no ven.'), N('Paper, limitación (iii)')),
+              (N('Literatura revisada por títulos y resúmenes.'), N('Algún antecedente pudo leerse de forma incompleta; dos se analizaron solo por su resumen.'), N('Paper, limitación (v)')),
+              (N('El hold-out se había usado antes.'), N('Por eso su evaluación es evidencia suplementaria y no confirmatoria.'), N('Paper, desviaciones (ii) y (iii)')),
+              (N('Datos sintéticos de un operador, sin costos de intervención.'), N('No garantizan anticipar el abandono futuro y el log-loss no se traduce en dinero.'), N('Paper, limitación (vi)'))]
+    steps = [(N('Conjuntos con segmentos distintos'), N('Si la fiabilidad de los expertos cambia entre segmentos, las regiones deberían aportar; en Telco casi no cambia.')),
+             (N('Regiones supervisadas por desacuerdo'), N('Definir las regiones donde los expertos discrepan, en lugar de solo por las variables continuas.')),
+             (N('Poda de expertos'), N('Varios expertos tienen peso casi nulo: quitarlos podría bajar el costo de predecir con poco cambio en la probabilidad.')),
+             (N('Mezcla de expertos de punta a punta'), N('Comparar con un modelo que entrena expertos y compuerta a la vez, para medir lo que cuesta congelarlos.')),
+             (N('Validación temporal'), N('Evaluar en clientes futuros.')), (N('Costos explícitos'), N('Elegir el umbral con el costo de cada error.'))]
+    lim_t = pd.DataFrame({T('Limitación'): [T(x) for x, _, _ in limits], T('Por qué importa'): [T(y) for _, y, _ in limits], T('De dónde sale'): [T(z) for _, _, z in limits]})
+    fut_t = pd.DataFrame({T('Trabajo futuro'): [T(x) for x, _ in steps], T('Razón'): [T(y) for _, y in steps]})
     verdict = [('R1', N('Novedad'), N('Se cumple, con alcance acotado'), N('La combinación por zonas ya existía en churn; lo nuevo es la regla: pertenencias suaves, expertos fijos y MAP-EM con prior de Dirichlet.'), 'cyan'),
                ('R2', N('Implementación propia'), N('Se cumple'), N('PCA, GMM y MAP-EM programados en numpy y scipy, con interfaz de scikit-learn y 12 pruebas unitarias.'), 'cyan'),
                ('R3', N('Superioridad'), N('No se cumple'), N('Solo se cumple 1 de las 4 condiciones: la diferencia es de {d} en log-loss y ninguna prueba rechaza.'), 'coral')]
@@ -831,8 +841,11 @@ def conclusiones(d):
         html.Div([html.Div([html.Span(r, className='obj-n'), html.H4(T(t)), html.Span(T(est), className='pill ' + col), html.P(T(x).format(d=f"{abs(v['diferencia']):.5f}"))], className='finding') for r, t, est, x, col in verdict], className='findings'),
         subhead(T('Hallazgos principales')),
         html.Div([html.Div([html.Span(icon(i), className='drv-icon'), html.H3(T(t)), html.P(T(s))], className='finding') for i, t, s in finds], className='findings'),
-        grid(card(eyebrow(T('LIMITACIONES')), html.Ul([html.Li(T(x)) for x in limits])),
-             card(eyebrow(T('PRÓXIMOS PASOS')), html.Div([html.Div([html.Span(f'0{k + 1}', className='obj-n'), html.Div([html.H4(T(t)), html.P(T(s))])], className='next') for k, (t, s) in enumerate(steps)]))),
+        card(html.Div([eyebrow(T('EN UNA FRASE')),
+                       html.H2(T('Propusimos una regla nueva con garantía en los pesos; no supera a la logística con splines; la ablación muestra que el prior ayuda y las regiones no.'))],
+                      className='una-frase'), cls='glow'),
+        card(eyebrow(T('LIMITACIONES')), table(lim_t, page_size=len(lim_t), style_data={'whiteSpace': 'normal', 'height': 'auto'})),
+        card(eyebrow(T('TRABAJO FUTURO')), table(fut_t, page_size=len(fut_t), style_data={'whiteSpace': 'normal', 'height': 'auto'})),
         card(eyebrow(T('REPRODUCIBILIDAD')), html.H3(T('Todo lo que se reporta se puede verificar')),
              html.Div([html.Div([html.Span(icon(i), className='st-icon'), html.H4(T(t)), html.P(T(x))], className='station') for i, t, x in REPRO], className='repro'),
              html.A([icon('code', 'sm'), T('Ver el código del experimento en el Jupyter Book'), icon('arrow', 'sm')], href=BOOK + 'CODIGO_EXPERIMENTO.html', target='_blank', className='chip-link')),

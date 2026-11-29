@@ -893,3 +893,4 @@ html[data-theme=light] .num-input { background: #fff; border-color: #cbd5e1; col
 #modelos-tabs { gap: 3px !important; }
 #modelos-tabs .tab { padding-left: 10px !important; padding-right: 10px !important; }
 .filtro-rapido { flex-wrap: wrap; gap: 8px; align-items: center; }
+.una-frase h2 { font-size: 22px; line-height: 1.35; margin: 6px 0 0; }
