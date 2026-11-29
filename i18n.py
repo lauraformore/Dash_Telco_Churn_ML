@@ -1254,3 +1254,25 @@ EN.update({
     'Ordenar los {n} valores p de menor a mayor.': 'Sort the {n} p-values from smallest to largest.',
     'Comparar el menor con 0,05/{n} ≈ {u}; el siguiente con 0,05/{n1}, y así sucesivamente.': 'Compare the smallest with 0.05/{n} ≈ {u}; the next with 0.05/{n1}, and so on.',
 })
+
+# ---------------------------------------------------------------- guía de sustentación · etapa 4: métricas y cifras con su origen
+EN.update({
+    'Castiga las probabilidades seguras y equivocadas; es la métrica principal porque evalúa la probabilidad entera.': 'Penalizes confident wrong probabilities; it is the primary metric because it evaluates the whole probability.',
+    'Cuando la probabilidad se usa como tal (priorizar, estimar pérdidas).': 'When the probability is used as such (prioritizing, estimating losses).',
+    'Error cuadrático medio de la probabilidad; menos sensible que el log-loss a los errores extremos.': 'Mean squared error of the probability; less sensitive than log-loss to extreme errors.',
+    'Para comparar calibración y precisión en una escala acotada entre 0 y 1.': 'To compare calibration and accuracy on a scale bounded between 0 and 1.',
+    'Probabilidad de que un cliente que se va reciba más riesgo que uno que se queda.': 'Probability that a customer who leaves gets a higher risk than one who stays.',
+    'Cuando importa ordenar por riesgo, sin fijar umbral.': 'When ranking by risk matters, without fixing a threshold.',
+    'Media armónica de precisión y exhaustividad con un umbral fijado en validación.': 'Harmonic mean of precision and recall with a threshold set in validation.',
+    'Cuando hay que decidir a quién contactar; depende del umbral.': 'When deciding whom to contact; it depends on the threshold.',
+    'Diferencia media entre probabilidad predicha y frecuencia observada, en 10 intervalos.': 'Mean gap between predicted probability and observed frequency, over 10 bins.',
+    'Para saber si un 30 % predicho significa de verdad 30 %.': 'To know whether a predicted 30 % really means 30 %.',
+    'repetición 0, predicciones agrupadas': 'repetition 0, pooled predictions', 'hold-out': 'hold-out', 'Qué mide': 'What it measures', 'Cuándo importa': 'When it matters',
+    'Las métricas': 'The metrics', 'media de 25 evaluaciones': 'mean of 25 evaluations', 'ECE ({o}) = {e}': 'ECE ({o}) = {e}',
+    'Referencia: un modelo que siempre predice la prevalencia del desarrollo ({p}) tiene log-loss ≈ {ll}. RegionalMAPEM baja a {m}.':
+        'Reference: a model that always predicts the development prevalence ({p}) has log-loss ≈ {ll}. RegionalMAPEM brings it down to {m}.',
+    'Para comparar con el encabezado y la tabla de líderes: media de 25 evaluaciones, log-loss = {ll} y ECE = {e}. Las cifras de arriba son de {o}, por eso no coinciden exactamente.':
+        'To compare with the header and the leaderboard: mean of 25 evaluations, log-loss = {ll} and ECE = {e}. The figures above are from {o}, which is why they do not match exactly.',
+    'Dos cifras de cobertura: validación anidada {v} (promedio de los 5 pliegues externos de la repetición 0, conforme.csv) y hold-out del modelo final {h}. Versión simplificada: aquí se usa un solo umbral q para las dos clases; el paper describe una versión condicionada por clase.':
+        'Two coverage figures: nested validation {v} (mean of the 5 outer folds of repetition 0, conforme.csv) and hold-out of the final model {h}. Simplified version: a single threshold q is used here for both classes; the paper describes a class-conditional version.',
+})

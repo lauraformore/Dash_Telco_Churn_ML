@@ -77,3 +77,20 @@ def test_familia_de_223_suma_bien_por_bloque_y_holm_rechaza_110():
     assert p < .05 < ph                                                       # Wilcoxon crudo bajo, Holm alto
     s = js(modelos_ml.comparacion())
     assert 'Wilcoxon' in s and 'tabla-familia' in s and 'Holm en tres pasos' in s
+
+
+# ---------------------------------------------------------------- etapa 4: métricas y consistencia
+def test_cifras_de_referencia_se_calculan_desde_los_datos():
+    p, ll = modelos_ml.prevalencia_y_logloss_base()
+    assert round(p, 3) == .265 and round(ll, 3) == .579
+    assert round(modelos_ml.cobertura_conforme_validacion('RegionalMAPEM'), 3) == .897    # conforme.csv, repetición 0
+    q, cob, _ = modelos_ml.conforme('RegionalMAPEM')
+    assert round(cob, 3) == .907                                                        # hold-out, umbral único
+    assert round(float(a.telco('resumen_modelos.csv').set_index('modelo').loc['RegionalMAPEM', 'ece_media']), 4) == .0254
+    fila = modelos_ml.cliente_demo()
+    assert a.RAW.customerID[fila] == '0365-GXEZS' and fila in set(a.TEST_IDS)
+    P = a.predicciones_finales(); h = P[P.evaluacion == 'holdout'].set_index('row_id')
+    pr, u = h.loc[fila, 'RegionalMAPEM'], modelos_ml.M.metadata('RegionalMAPEM')['umbral_f1']
+    assert round(pr * 100, 2) == 34.95 and pr >= u and round(u, 3) == .320 and 1 - pr <= q and pr <= q    # alerta y conjunto con las dos clases
+    s = js(modelos_ml.diagnostico_salida('RegionalMAPEM', 'validacion_r0'))
+    assert 'predicciones agrupadas' in s and 'media de 25 evaluaciones' in s

@@ -1,5 +1,6 @@
 """Sección «Modelos finales» integrada al dash original:  tabla de líderes, predicción en vivo con SHAP, diagnóstico, comparación estadística,
 modelo original y ficha del modelo. Solo carga artefactos ya entrenados (artifacts/)."""
+import threading
 import time
 from functools import lru_cache
 
@@ -43,10 +44,11 @@ def pm(m, s, d=4): return f'{m:.{d}f} ± {s:.{d}f}'
 def contenido(lang):
     """Devuelve la sección completa; la ruta del dash la vuelve a pintar al cambiar el idioma."""
     set_lang(lang)
+    precalentar()
     v = a.resultado('veredicto_R3.json')
     return html.Div([
         page_head(T('Modelos finales'), T('Doce modelos finales reentrenados con los 5634 clientes de desarrollo: once benchmarks calibrados y RegionalMAPEM, el modelo propio.'), '06_validacion'),
-        kpis(kpi(T('LOG-LOSS DEL MODELO PROPIO'), round(v['log_loss_original'], 5), T('validación anidada 5 × 5'), 'hot', 5),
+        kpis(kpi(T('LOG-LOSS DEL MODELO PROPIO'), round(v['log_loss_original'], 5), T('media de 25 evaluaciones'), 'hot', 5),
              kpi(T('MEJOR BENCHMARK'), round(v['log_loss_mejor_benchmark'], 5), T('logística con splines'), '', 5),
              kpi(T('DIFERENCIA'), f"{v['diferencia']:+.5f}", T('no significativa con ninguna prueba')),
              kpi(T('VEREDICTO R3'), T('No superior'), T('empate con el mejor benchmark'))),
@@ -123,6 +125,37 @@ def cambiar_lideres(v, lang='es'):
 
 
 # ---------------------------------------------------------------- predicción en vivo
+DEMO = '0365-GXEZS'          # cliente del hold-out para la sustentación: RegionalMAPEM ≈ 35 %, alerta con el umbral F1 y conjunto conforme con las dos clases
+_PRECALENTADO = threading.Event()
+
+
+def cliente_demo():
+    """Fila (índice de RAW) del cliente de demostración; si no estuviera en el hold-out, el cuarto cliente, como antes."""
+    i = a.RAW.index[a.RAW.customerID == DEMO]
+    return int(i[0]) if len(i) and int(i[0]) in set(a.TEST_IDS) else int(a.TEST_IDS[3])
+
+
+def precalentar():
+    """La primera vez que se pinta la sección, calcula en segundo plano la predicción y el SHAP del cliente de demostración
+    (carga los artefactos y llena la caché de `explicar`), para que la pestaña no tarde durante la sustentación. Nunca al importar."""
+    if _PRECALENTADO.is_set() or len(M.disponibles()) < len(M.MODELOS): return
+    _PRECALENTADO.set()
+
+    def tarea():
+        try:
+            X = M.validar(dict(zip(M.ENTRADA, cargar_cliente(cliente_demo())[:-1])))
+            M.predecir(ORIGINAL, X); explicar(ORIGINAL, tuple(X.iloc[0].items()))
+        except Exception:            # el precálculo es una optimización: si falla, la predicción se calcula al pedirla
+            pass
+    threading.Thread(target=tarea, daemon=True).start()
+
+
+def cobertura_conforme_validacion(modelo, nominal=.90):
+    """Cobertura empírica en la validación anidada: promedio de los 5 pliegues externos de la repetición 0 (conforme.csv, versión condicionada por clase)."""
+    c = a.resultado('conforme.csv')
+    return float(c[(c.modelo == modelo) & np.isclose(c.nominal, nominal)].cobertura.mean())
+
+
 @lru_cache(maxsize=1)
 def holdout_raw():
     return a.RAW.loc[a.TEST_IDS]
@@ -164,7 +197,7 @@ def prediccion():
     form = html.Div([html.Div([html.H4(T(g)), dbc.Row([dbc.Col(field(label(c) + f' · {c}', control(c)), xs=12, md=6, xl=4) for c in cs], className='g-3')], className='form-group') for g, cs in GRUPOS_FORM])
     return [html.Div([
         card(html.Div([field(T('Modelo'), dropdown('pred-modelo', M.MODELOS, ORIGINAL, {m: nombre(m) for m in M.MODELOS})),
-                       field(T('Cargar un cliente del hold-out'), dcc.Dropdown(ejemplos, int(a.TEST_IDS[3]), id='pred-ejemplo', clearable=False)),
+                       field(T('Cargar un cliente del hold-out'), dcc.Dropdown(ejemplos, cliente_demo(), id='pred-ejemplo', clearable=False)),
                        html.Button([icon('shuffle'), T('Cliente al azar')], id='pred-azar', className='btn ghost', n_clicks=0)], className='controls'),
              html.P(T('El formulario se genera con el esquema de entrada guardado en metadata.json: tipos, categorías válidas y rangos observados en el desarrollo. Puedes editar cualquier campo.'), className='muted'),
              form,
@@ -230,7 +263,10 @@ def predecir(_, modelo, _cargado, modo, umbral, *args):
                      html.P(T('Con cobertura nominal del 90 %, el conjunto de predicción contiene las clases cuya puntuación de no conformidad no supera q = {q}. '
                               'En el hold-out, estos conjuntos contienen la clase real en el {c} de los clientes, con {t} clases en promedio.').format(q=f'{q:.3f}', c=f'{cob:.1%}', t=f'{tam:.2f}')),
                      html.P(T('Un conjunto con las dos clases significa que el modelo no tiene certeza suficiente sobre este cliente.') if len(conjunto) == 2 else
-                            T('Un conjunto con una sola clase indica una predicción con la confianza requerida.'), className='insight'))),
+                            T('Un conjunto con una sola clase indica una predicción con la confianza requerida.'), className='insight'),
+                     html.P(T('Dos cifras de cobertura: validación anidada {v} (promedio de los 5 pliegues externos de la repetición 0, conforme.csv) y hold-out del modelo final {h}. '
+                              'Versión simplificada: aquí se usa un solo umbral q para las dos clases; el paper describe una versión condicionada por clase.').format(
+                         v=f'{cobertura_conforme_validacion(modelo):.3f}', h=f'{cob:.1%}'), className='muted'))),
            chart(T('Explicación SHAP local'), fw, T('Cada barra es lo que una variable mueve la probabilidad desde la media de referencia ({b}) hasta la de este cliente ({p}). Resaltado: empuja hacia el abandono.').format(b=f'{base:.3f}', p=f'{p:.3f}'), 460, False)]
     if modelo == ORIGINAL:
         ens = M.cargar()[ORIGINAL]
@@ -244,8 +280,30 @@ def predecir(_, modelo, _cargado, modo, umbral, *args):
 
 
 # ---------------------------------------------------------------- diagnóstico
+def prevalencia_y_logloss_base():
+    """Prevalencia de y_train y el log-loss de un modelo que siempre predice esa prevalencia."""
+    p = float(a.RAW.loc[a.TRAIN_IDS].target.mean())
+    return p, float(-(p * np.log(p) + (1 - p) * np.log(1 - p)))
+
+
+METRICAS = [('Log-loss', N('Castiga las probabilidades seguras y equivocadas; es la métrica principal porque evalúa la probabilidad entera.'), N('Cuando la probabilidad se usa como tal (priorizar, estimar pérdidas).')),
+            ('Brier', N('Error cuadrático medio de la probabilidad; menos sensible que el log-loss a los errores extremos.'), N('Para comparar calibración y precisión en una escala acotada entre 0 y 1.')),
+            ('AUC', N('Probabilidad de que un cliente que se va reciba más riesgo que uno que se queda.'), N('Cuando importa ordenar por riesgo, sin fijar umbral.')),
+            ('F1', N('Media armónica de precisión y exhaustividad con un umbral fijado en validación.'), N('Cuando hay que decidir a quién contactar; depende del umbral.')),
+            ('ECE', N('Diferencia media entre probabilidad predicha y frecuencia observada, en 10 intervalos.'), N('Para saber si un 30 % predicho significa de verdad 30 %.'))]
+
+
+def tarjeta_metricas():
+    p, ll = prevalencia_y_logloss_base()
+    t = pd.DataFrame({T('Métrica'): [m for m, _, _ in METRICAS], T('Qué mide'): [T(x) for _, x, _ in METRICAS], T('Cuándo importa'): [T(x) for _, _, x in METRICAS]})
+    return card(html.H3(T('Las métricas'), className='chart-title'), table(t, page_size=5, wrap=True),
+                html.P(T('Referencia: un modelo que siempre predice la prevalencia del desarrollo ({p}) tiene log-loss ≈ {ll}. RegionalMAPEM baja a {m}.').format(
+                    p=f'{p:.1%}', ll=f'{ll:.3f}', m=f"{a.resultado('veredicto_R3.json')['log_loss_original']:.3f}"), className='insight'))
+
+
 def diagnostico():
-    return [card(html.Div([field(T('Modelo'), dropdown('diag-modelo', M.MODELOS, ORIGINAL, {m: nombre(m) for m in M.MODELOS})),
+    return [tarjeta_metricas(),
+            card(html.Div([field(T('Modelo'), dropdown('diag-modelo', M.MODELOS, ORIGINAL, {m: nombre(m) for m in M.MODELOS})),
                            field(T('Evaluación'), dcc.RadioItems([{'label': ' ' + T('Validación anidada (repetición 0, 5634 clientes)'), 'value': 'validacion_r0'},
                                                                    {'label': ' ' + T('Hold-out (1409 clientes, una sola vez)'), 'value': 'holdout'}], 'validacion_r0', id='diag-eval', className='radio'))],
                           className='controls'), cls='controls-card'),
@@ -269,10 +327,14 @@ def diagnostico_salida(modelo, evaluacion, lang='es'):
     fcm = px.imshow(cm, x=[T('Predice permanencia'), T('Predice abandono')], y=[T('Permanece'), T('Abandona')], text_auto=True, color_continuous_scale=SEQ, aspect='auto')
     fcm.update_coloraxes(showscale=False); fcm.update_traces(textfont_size=17)
     fuente = T('5 pliegues externos de la repetición 0; cada pliegue usa su propio umbral') if evaluacion == 'validacion_r0' else T('hold-out, modelo final entrenado con los 5634 clientes')
+    origen = T('repetición 0, predicciones agrupadas') if evaluacion == 'validacion_r0' else T('hold-out')
     tn, fp_, fn, tp = cm.ravel()
+    r = a.telco('resumen_modelos.csv').set_index('modelo').loc[modelo]
     return html.Div([eyebrow(nombre(modelo) + ' · ' + fuente),
-                     kpis(kpi('LOG-LOSS', round(log_loss(y, p), 4), T('menor es mejor'), 'hot', 4), kpi('F1', round(f1_score(y, pred), 3), T('umbral que maximiza F1 en validación'), '', 3),
-                          kpi('AUC', round(roc_auc_score(y, p), 3), '', '', 3), kpi('BRIER', round(brier_score_loss(y, p), 4), T('ECE = {e}').format(e=f'{ece(y, p):.3f}'), '', 4)),
+                     kpis(kpi('LOG-LOSS', round(log_loss(y, p), 4), origen, 'hot', 4), kpi('F1', round(f1_score(y, pred), 3), T('umbral que maximiza F1 en validación'), '', 3),
+                          kpi('AUC', round(roc_auc_score(y, p), 3), '', '', 3), kpi('BRIER', round(brier_score_loss(y, p), 4), T('ECE ({o}) = {e}').format(o=origen, e=f'{ece(y, p):.3f}'), '', 4)),
+                     html.P(T('Para comparar con el encabezado y la tabla de líderes: media de 25 evaluaciones, log-loss = {ll} y ECE = {e}. Las cifras de arriba son de {o}, por eso no coinciden exactamente.').format(
+                         ll=f'{r.log_loss_media:.4f}', e=f'{r.ece_media:.4f}', o=origen), className='muted'),
                      grid(chart(T('Matriz de confusión'), fcm, T('Detecta {tp} de {n} abandonos con {fp} falsas alertas.').format(tp=tp, n=tp + fn, fp=fp_), 330, False),
                           chart(T('Diagrama de calibración'), reliability(y, p), T('Más cerca de la diagonal = probabilidades mejor calibradas. El tamaño del punto indica cuántos clientes hay en el intervalo.'), 330)),
                      grid(chart(T('Curva ROC'), roc(y, p, f'AUC = {roc_auc_score(y, p):.3f}'), T('Capacidad de ordenar a los clientes por riesgo.'), 330),

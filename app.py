@@ -947,6 +947,7 @@ def choose_lang(_es, _en): return 'en' if ctx.triggered_id == 'lang-en' else 'es
               Input('url', 'hash'), Input('lang', 'data'), Input('split', 'value'), Input('contract', 'value'), Input('internet', 'value'), Input('tenure', 'value'))
 def route(hash_, lang, split, contract, internet, tenure):
     set_lang(lang)
+    modelos_ml.precalentar()      # en segundo plano y una sola vez: el cliente de demostración queda listo antes de abrir Modelos finales
     key = (hash_ or '#inicio').lstrip('#')
     if key not in PAGES: key = 'inicio'
     if ctx.triggered_id in {'split', 'contract', 'internet', 'tenure'} and key not in DATA_PAGES:
