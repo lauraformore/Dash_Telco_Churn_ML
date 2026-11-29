@@ -1128,3 +1128,51 @@ EN.update({
 
 EN.update({'Video explicativo': 'Explainer video', 'El proyecto explicado en video.': 'The project explained on video.', 'Video explicativo del proyecto Telco Churn': 'Telco Churn project explainer video'})
 EN.update({'Video': 'Video'})
+
+# ---------------------------------------------------------------- guía de sustentación · etapa 1: teoría del modelo original
+EN.update({
+    'Predicción: mezcla de los expertos con los pesos de cada región, ponderada por la pertenencia del cliente.': "Prediction: a mixture of the experts with each region's weights, weighted by the customer's membership.",
+    'Objetivo: log-verosimilitud de los clientes más el log-prior de Dirichlet que encoge los pesos hacia los globales.': "Objective: the customers' log-likelihood plus the Dirichlet log-prior that shrinks the weights toward the global ones.",
+    'Paso E: cuánto explica cada par (región, experto) al cliente i.': 'E step: how much each (region, expert) pair explains customer i.',
+    'Paso M: forma cerrada; el prior suma α − 1 «clientes ficticios» a cada experto.': 'M step: closed form; the prior adds α − 1 "pseudo-customers" to each expert.',
+    'probabilidad calibrada de abandono del experto m (fuera de pliegue en el ajuste)': 'calibrated churn probability of expert m (out of fold during fitting)',
+    'verosimilitud del experto m en el cliente i': 'likelihood of expert m on customer i',
+    'pertenencia suave del cliente i a la región k; suma 1 sobre k': 'soft membership of customer i in region k; sums to 1 over k',
+    'peso del experto m en la región k; suma 1 sobre m': 'weight of expert m in region k; sums to 1 over m',
+    'pesos globales: el mismo EM con K = 1 y sin prior': 'global weights: the same EM with K = 1 and no prior',
+    'fuerza del prior; α = 1 + c·g': 'prior strength; α = 1 + c·g',
+    'responsabilidad del par (región k, experto m) en el cliente i': 'responsibility of the pair (region k, expert m) for customer i',
+    'log-posterior de los pesos, la que maximiza el EM': 'log-posterior of the weights, the one the EM maximizes',
+    'c = 0 (sin prior)': 'c = 0 (no prior)', 'Pesos globales g': 'Global weights g', 'Peso π': 'Weight π',
+    'Pliegue r0_f0 (mapa de pesos por región)': 'Fold r0_f0 (map of weights by region)', 'Modelo final (hold-out)': 'Final model (hold-out)',
+    'Las ecuaciones': 'The equations', 'Notación (Tabla 3 del paper)': 'Notation (Table 3 of the paper)',
+    'El prior son clientes ficticios': 'The prior is pseudo-customers',
+    'Con α = 1 + c·g, el paso M suma c·g_m clientes «inventados» al experto m. Ejemplo mínimo: dos expertos, dos clientes y una sola región, un paso EM desde pesos (0,5; 0,5), con pesos globales g = (0,5; 0,5).':
+        'With α = 1 + c·g, the M step adds c·g_m "made-up" customers to expert m. Minimal example: two experts, two customers and a single region, one EM step from weights (0.5; 0.5), with global weights g = (0.5; 0.5).',
+    'Cliente 1 (se fue): p = 0,8 para A y 0,4 para B. Cliente 2 (se quedó): p = 0,3 para A y 0,6 para B.': 'Customer 1 (churned): p = 0.8 for A and 0.4 for B. Customer 2 (stayed): p = 0.3 for A and 0.6 for B.',
+    'Fuerza del prior c (escala logarítmica)': 'Prior strength c (log scale)', 'Proposición 1': 'Proposition 1',
+    'Con las regiones fijas, el MAP-EM de los pesos cumple:': 'With the regions fixed, the MAP-EM of the weights satisfies:',
+    'Por qué predicciones fuera de pliegue y expertos congelados': 'Why out-of-fold predictions and frozen experts', 'Cuántos parámetros': 'How many parameters', 'Caso': 'Case',
+    'Pesos K(M − 1)': 'Weights K(M − 1)', 'Regiones (K − 1) + K(d + d(d+1)/2)': 'Regions (K − 1) + K(d + d(d+1)/2)',
+    'parámetros de las regiones (covarianza completa).': 'region parameters (full covariance).', 'pesos libres': 'free weights',
+    'Con c = {c}, los pesos son ({a}; {b}). Con c = 0 quedan en ({a0}; {b0}); al crecer c se acercan a los globales g.': 'With c = {c}, the weights are ({a}; {b}). With c = 0 they are ({a0}; {b0}); as c grows they approach the global g.',
+    'c elegido = {c}': 'chosen c = {c}', 'Qué NO garantiza': 'What it does NOT guarantee',
+    'M sale de la lista de expertos de metadata.json, K del modelo final (convergencia.json) y del mapa de pesos del pliegue r0_f0; d = 2 componentes principales. El paper reporta 60 y 35 con K = 6, el valor del pliegue r0_f0; el modelo final eligió K = {k}.':
+        'M comes from the expert list in metadata.json, K from the final model (convergencia.json) and from the weight map of fold r0_f0; d = 2 principal components. The paper reports 60 and 35 with K = 6, the value of fold r0_f0; the final model chose K = {k}.',
+    'Experto A': 'Expert A', 'Experto B': 'Expert B',
+    'F es cóncava sobre el producto de símplex.': 'F is concave over the product of simplices.', 'Ascenso monótono: F(π) nunca baja entre iteraciones.': 'Monotone ascent: F(π) never decreases between iterations.',
+    'Óptimo global: F converge al máximo y todo punto límite es un maximizador global.': 'Global optimum: F converges to the maximum and every limit point is a global maximizer.',
+    'Supuestos y por qué se cumplen': 'Assumptions and why they hold', 'Esquema de la prueba': 'Proof sketch',
+    'Fuera de pliegue: no se premia al experto que sobreajusta el entrenamiento, como en el stacking.': 'Out of fold: an expert that overfits the training data is not rewarded, as in stacking.',
+    'Congelar a los expertos es lo que hace cóncavo el objetivo: solo se estiman los pesos.': 'Freezing the experts is what makes the objective concave: only the weights are estimated.',
+    'Se reutilizan modelos ya optimizados y calibrados con Platt, sin reentrenarlos por región.': 'Already tuned, Platt-calibrated models are reused, without retraining them per region.',
+    'Solo vale para los pesos con las regiones fijas.': 'It only holds for the weights with the regions fixed.',
+    'La mezcla gaussiana de las regiones no es cóncava: usa semilla fija y tres inicios.': 'The Gaussian mixture of the regions is not concave: it uses a fixed seed and three starts.',
+    'Un óptimo global en entrenamiento no implica mejor generalización.': 'A global optimum in training does not imply better generalization.',
+    'Concavidad: log de una función afín positiva es cóncavo, y el log-prior también lo es con α ≥ 1.': 'Concavity: the log of a positive affine function is concave, and so is the log-prior with α ≥ 1.',
+    'Ascenso: por Jensen, el paso E construye una cota inferior que toca a F en π⁽ᵗ⁾, y el paso M la maximiza en forma exacta.': 'Ascent: by Jensen, the E step builds a lower bound that touches F at π⁽ᵗ⁾, and the M step maximizes it exactly.',
+    'Óptimo global: todo punto límite es estacionario y, por concavidad, un punto estacionario es el máximo global.': 'Global optimum: every limit point is stationary and, by concavity, a stationary point is the global maximum.',
+    'ℓ_im > 0: las probabilidades se recortan a [10⁻⁶, 1 − 10⁻⁶].': 'ℓ_im > 0: probabilities are clipped to [10⁻⁶, 1 − 10⁻⁶].',
+    'Regiones fijas durante el EM: se estiman antes y no se tocan.': 'Regions fixed during the EM: they are estimated first and left untouched.',
+    'α_km ≥ 1: c ≥ 0 y g está en el símplex.': 'α_km ≥ 1: c ≥ 0 and g lies in the simplex.', 'π⁽⁰⁾ > 0: se arranca en 1/M para todos.': 'π⁽⁰⁾ > 0: every weight starts at 1/M.',
+})

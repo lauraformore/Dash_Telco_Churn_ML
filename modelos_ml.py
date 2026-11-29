@@ -11,11 +11,12 @@ from dash import Input, Output, State, callback, ctx, dcc, html, no_update
 from sklearn.metrics import brier_score_loss, confusion_matrix, f1_score, log_loss, roc_auc_score
 
 from src import data as a
+from src import constantes_paper as CP
 from src import modelos as M
 from src.i18n import N, T, set_lang
 from src.icons import icon
 from src.plots import (BASE, GREY, HOT, SEQ, bars_ci, cd_diagram, confusion, gauge, go, highlight, make_subplots, precision_recall, px,
-                       reliability, roc, shap_beeswarm, shap_waterfall)
+                       reliability, roc, shap_beeswarm, shap_waterfall, style)
 from src.ui import (alert, card, cat, chart, config_name, details, dropdown, eyebrow, field, graph, grid, kpi, kpis, label, md, note,
                     page_head, subhead, table, tabs, tt)
 
@@ -349,6 +350,103 @@ Entrada: X (n × p), y, OOF[n × 11] de los expertos calibrados, K, c, covarianz
 ```'''
 
 
+# ---------------------------------------------------------------- teoría del modelo original (turnos T2 y T3)
+ECUACIONES = [('(2)', r'\hat p(y=1\mid x)=\sum_{k=1}^{K} r_k(x)\sum_{m=1}^{M}\pi_{km}\,p_m(x)', N('Predicción: mezcla de los expertos con los pesos de cada región, ponderada por la pertenencia del cliente.')),
+              ('(3)', r'\begin{aligned}F(\pi)&=\sum_{i}\log\Big(\sum_{k}\sum_{m} r_{ik}\,\pi_{km}\,\ell_{im}\Big)+\sum_{k,m}(\alpha_{km}-1)\log\pi_{km}\ \alpha_{km}&=1+c\,g_m\end{aligned}',
+               N('Objetivo: log-verosimilitud de los clientes más el log-prior de Dirichlet que encoge los pesos hacia los globales.')),
+              ('(4)', r"q_{ikm}=\frac{r_{ik}\,\pi_{km}\,\ell_{im}}{\sum_{k',m'} r_{ik'}\,\pi_{k'm'}\,\ell_{im'}}", N('Paso E: cuánto explica cada par (región, experto) al cliente i.')),
+              ('(5)', r"\pi_{km}=\frac{\sum_i q_{ikm}+\alpha_{km}-1}{\sum_i\sum_{m'} q_{ikm'}+\sum_{m'}(\alpha_{km'}-1)}", N('Paso M: forma cerrada; el prior suma α − 1 «clientes ficticios» a cada experto.'))]
+SIMBOLOS = [(r'p_m(x)', N('probabilidad calibrada de abandono del experto m (fuera de pliegue en el ajuste)')),
+            (r'\ell_{im}=p_m(x_i)^{y_i}(1-p_m(x_i))^{1-y_i}', N('verosimilitud del experto m en el cliente i')),
+            (r'r_{ik}', N('pertenencia suave del cliente i a la región k; suma 1 sobre k')),
+            (r'\pi_{km}', N('peso del experto m en la región k; suma 1 sobre m')),
+            (r'g', N('pesos globales: el mismo EM con K = 1 y sin prior')),
+            (r'c', N('fuerza del prior; α = 1 + c·g')),
+            (r'q_{ikm}', N('responsabilidad del par (región k, experto m) en el cliente i')),
+            (r'F(\pi)', N('log-posterior de los pesos, la que maximiza el EM'))]
+# Ejemplo mínimo del prior: 2 expertos (A, B), 2 clientes, una región, un paso EM desde (0,5; 0,5).
+PRIOR_P = np.array([[.8, .4], [.3, .6]]); PRIOR_Y = np.array([1, 0]); PRIOR_PI0 = np.array([.5, .5]); PRIOR_G = np.array([.5, .5])
+
+
+def prior_ejemplo(c, p=PRIOR_P, y=PRIOR_Y, pi0=PRIOR_PI0, g=PRIOR_G):
+    """Pesos tras un paso EM con una sola región: Ec. (4) y luego Ec. (5) con α = 1 + c·g."""
+    l = np.where(y[:, None] == 1, p, 1 - p)                       # ℓ_im
+    q = pi0 * l / (pi0 * l).sum(1, keepdims=True)                  # Ec. (4), con r_ik = 1
+    alfa = 1 + c * g
+    return (q.sum(0) + alfa - 1) / (q.sum() + (alfa - 1).sum())    # Ec. (5)
+
+
+def c_desde_slider(u): return float(10 ** u - 1)               # escala logarítmica: u = log10(1 + c)
+
+
+def n_parametros(M_, K, d):
+    """Parámetros libres de la parte propia: K(M−1) pesos y (K−1) + K(d + d(d+1)/2) de la mezcla gaussiana con covarianza completa."""
+    return K * (M_ - 1), (K - 1) + K * (d + d * (d + 1) // 2)
+
+
+def figura_prior(c):
+    w0, wc = prior_ejemplo(0), prior_ejemplo(c)
+    f = go.Figure()
+    for nom, w, col in [(T('c = 0 (sin prior)'), w0, GREY), (T('c elegido = {c}').format(c=f'{c:.1f}'), wc, HOT), (T('Pesos globales g'), PRIOR_G, BASE)]:
+        f.add_trace(go.Bar(x=[T('Experto A'), T('Experto B')], y=w, name=nom, marker_color=col, text=[f'{x:.3f}' for x in w], textposition='outside'))
+    f.update_yaxes(title=T('Peso π'), range=[0, .8]); f.update_layout(barmode='group')
+    return f
+
+
+def teoria():
+    """Tarjetas de la teoría: ecuaciones, prior como clientes ficticios, Proposición 1, por qué OOF y cuántos parámetros."""
+    meta = M.metadata(ORIGINAL); conv = a.resultado('convergencia.json'); W = a.resultado('pesos_por_region_r0_f0.csv')
+    m_exp, k_final, k_fold, d = len(meta['hiperparametros']['expertos']), conv['params']['K'], len(W), CP.D_PCA
+    filas = []
+    for nom, k in [(T('Pliegue r0_f0 (mapa de pesos por región)'), k_fold), (T('Modelo final (hold-out)'), k_final)]:
+        pw, pr = n_parametros(m_exp, k, d)
+        filas.append({T('Caso'): nom, 'M': m_exp, 'K': k, 'd': d, T('Pesos K(M − 1)'): pw, T('Regiones (K − 1) + K(d + d(d+1)/2)'): pr})
+    ecs = card(html.H3(T('Las ecuaciones'), className='chart-title'),
+               *[html.Div([html.Span(n, className='eq-n'), md(f'$${e}$$'), html.P(T(x), className='muted')], className='eq') for n, e, x in ECUACIONES],
+               html.H4(T('Notación (Tabla 3 del paper)')),
+               html.Ul([html.Li(md(f'${s}$: ' + T(x))) for s, x in SIMBOLOS], className='simbolos'))
+    prior = card(html.H3(T('El prior son clientes ficticios'), className='chart-title'),
+                 html.P(T('Con α = 1 + c·g, el paso M suma c·g_m clientes «inventados» al experto m. Ejemplo mínimo: dos expertos, dos clientes y una sola región, un paso EM desde pesos (0,5; 0,5), con pesos globales g = (0,5; 0,5).')),
+                 html.P(T('Cliente 1 (se fue): p = 0,8 para A y 0,4 para B. Cliente 2 (se quedó): p = 0,3 para A y 0,6 para B.'), className='muted'),
+                 field(T('Fuerza del prior c (escala logarítmica)'), dcc.Slider(0, float(np.log10(201)), .01, value=float(np.log10(11)), id='prior-c', updatemode='drag', allow_direct_input=False,
+                                                                               marks={float(np.log10(1 + c)): str(c) for c in [0, 1, 10, 50, 200]}, tooltip={'always_visible': False})),
+                 graph(figura_prior(10.0), 300, True, None, id='prior-graf'),
+                 html.P(id='prior-texto', className='insight'))
+    prop = card(html.H3(T('Proposición 1'), className='chart-title'),
+                html.P(T('Con las regiones fijas, el MAP-EM de los pesos cumple:')),
+                html.Ol([html.Li(T(x)) for x in [N('F es cóncava sobre el producto de símplex.'), N('Ascenso monótono: F(π) nunca baja entre iteraciones.'),
+                                                  N('Óptimo global: F converge al máximo y todo punto límite es un maximizador global.')]]),
+                grid(html.Div([html.H4(T('Supuestos y por qué se cumplen')),
+                               html.Ul([html.Li([html.B(s + ' '), T(x)]) for s, x in [('S1', N('ℓ_im > 0: las probabilidades se recortan a [10⁻⁶, 1 − 10⁻⁶].')),
+                                                                                       ('S2', N('Regiones fijas durante el EM: se estiman antes y no se tocan.')),
+                                                                                       ('S3', N('α_km ≥ 1: c ≥ 0 y g está en el símplex.')),
+                                                                                       ('S4', N('π⁽⁰⁾ > 0: se arranca en 1/M para todos.'))]])]),
+                     html.Div([html.H4(T('Esquema de la prueba')),
+                               html.Ol([html.Li(T(x)) for x in [N('Concavidad: log de una función afín positiva es cóncavo, y el log-prior también lo es con α ≥ 1.'),
+                                                                 N('Ascenso: por Jensen, el paso E construye una cota inferior que toca a F en π⁽ᵗ⁾, y el paso M la maximiza en forma exacta.'),
+                                                                 N('Óptimo global: todo punto límite es estacionario y, por concavidad, un punto estacionario es el máximo global.')]])])),
+                html.Div([html.Strong(T('Qué NO garantiza')),
+                          html.Ul([html.Li(T(x)) for x in [N('Solo vale para los pesos con las regiones fijas.'), N('La mezcla gaussiana de las regiones no es cóncava: usa semilla fija y tres inicios.'),
+                                                            N('Un óptimo global en entrenamiento no implica mejor generalización.')]])], className='note amber'))
+    oof = card(html.H3(T('Por qué predicciones fuera de pliegue y expertos congelados'), className='chart-title'),
+               html.Ul([html.Li(T(x)) for x in [N('Fuera de pliegue: no se premia al experto que sobreajusta el entrenamiento, como en el stacking.'),
+                                                 N('Congelar a los expertos es lo que hace cóncavo el objetivo: solo se estiman los pesos.'),
+                                                 N('Se reutilizan modelos ya optimizados y calibrados con Platt, sin reentrenarlos por región.')]]))
+    npar = card(html.H3(T('Cuántos parámetros'), className='chart-title'),
+                md(r'$K(M-1)$ ' + T('pesos libres') + r' $+\;(K-1)+K\big(d+\tfrac{d(d+1)}{2}\big)$ ' + T('parámetros de las regiones (covarianza completa).')),
+                table(pd.DataFrame(filas), page_size=2, wrap=True),
+                html.P(T('M sale de la lista de expertos de metadata.json, K del modelo final (convergencia.json) y del mapa de pesos del pliegue r0_f0; d = 2 componentes principales. El paper reporta 60 y 35 con K = 6, el valor del pliegue r0_f0; el modelo final eligió K = {k}.').format(k=k_final), className='insight'))
+    return ecs, prior, prop, oof, npar
+
+
+@callback(Output('prior-graf', 'figure'), Output('prior-texto', 'children'), Input('prior-c', 'value'), State('lang', 'data'))
+def actualizar_prior(u, lang='es'):
+    set_lang(lang)
+    c = c_desde_slider(u or 0); w = prior_ejemplo(c)
+    return style(figura_prior(c), 300), T('Con c = {c}, los pesos son ({a}; {b}). Con c = 0 quedan en ({a0}; {b0}); al crecer c se acercan a los globales g.').format(
+        c=f'{c:.1f}', a=f'{w[0]:.3f}', b=f'{w[1]:.3f}', a0=f'{prior_ejemplo(0)[0]:.3f}', b0=f'{prior_ejemplo(0)[1]:.3f}')
+
+
 def original():
     v = a.resultado('veredicto_R3.json'); conv = a.resultado('convergencia.json')
     lp = np.array(conv['log_posterior'])
@@ -380,6 +478,7 @@ def original():
     fw.update_coloraxes(showscale=False)
     condiciones = [(T('Mejor log-loss medio que el mejor benchmark'), v['condicion_1']), (T('Al menos 3 pruebas significativas tras Holm'), v['condicion_2']),
                    (T('|δ de Cliff| ≥ 0,147'), v['condicion_3']), (T('Consistencia en los 3 conjuntos adicionales'), v['condicion_4'])]
+    ecs, prior, prop, oof, npar = teoria()
     return [
         card(html.Div([html.Div([eyebrow(T('VEREDICTO EXPLÍCITO')), html.H2(T('RegionalMAPEM no es superior al mejor benchmark')),
                                  html.P(T('Empata con la logística con splines en Telco (diferencia de {d} en log-loss, δ de Cliff = {c}) y solo es el mejor en media en Iranian. '
@@ -395,8 +494,11 @@ def original():
                                                    N('Frente a la selección dinámica: no elige un clasificador por vecindad, mezcla a todos con pesos suaves.'),
                                                    N('Frente al stacking local: no ajusta un metamodelo por región, sino pesos en el símplex con un prior hacia lo global.'),
                                                    N('Frente a un ensamble ponderado: con K = 1 se reduce a él; el prior controla cuánto se aleja cada región.')]])),
-             card(html.H3(T('Pseudocódigo'), className='chart-title'), dcc.Markdown(PSEUDO, className='prose code'),
-                  html.P(T('Implementación propia en numpy y scipy (src/original_model.py), con 12 pruebas unitarias que corren en integración continua.'), className='insight'))),
+             oof),
+        ecs, prior, prop,
+        grid(card(html.H3(T('Pseudocódigo'), className='chart-title'), dcc.Markdown(PSEUDO, className='prose code'),
+                  html.P(T('Implementación propia en numpy y scipy (src/original_model.py), con 12 pruebas unitarias que corren en integración continua.'), className='insight')),
+             npar),
         grid(chart(T('Convergencia del MAP-EM · modelo final'), fc, T('La log-posterior nunca baja y se estabiliza tras {n} iteraciones (K = {k}, c = {c}, covarianza {cov}).').format(
                  n=conv['n_iter'], k=conv['params']['K'], c=f"{conv['params']['c']:.2f}", cov=conv['params']['covarianza']), 340, False),
              chart(T('Curva de la búsqueda de hiperparámetros'), fs, T('Mejor log-loss interno acumulado en las 30 evaluaciones de la búsqueda final (5634 clientes).'), 340)),
