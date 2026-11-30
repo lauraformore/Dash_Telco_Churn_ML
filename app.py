@@ -78,6 +78,14 @@ def evidence(filename):
 def health(): return {'status': 'ok', 'clients': len(a.RAW), 'experiments': len(a.SUMMARY)}
 
 
+@server.route('/calentar')
+def calentar():
+    """Lo llama el bot de la sustentación (scripts/bot_sustentacion.py): mantiene despierto el servicio de Render y deja
+    cargados los modelos y la predicción del cliente de demostración. Responde al instante; el cálculo va en segundo plano."""
+    modelos_ml.precalentar()
+    return {'status': 'ok', **modelos_ml.estado_precalentado()}
+
+
 # ---------------------------------------------------------------- datos del modelado
 @lru_cache(maxsize=1)
 def oof(): return pd.read_csv(a.DATA / 'oof_mejores.csv')

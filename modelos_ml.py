@@ -127,7 +127,7 @@ def cambiar_lideres(v, lang='es'):
 
 # ---------------------------------------------------------------- predicción en vivo
 DEMO = '0365-GXEZS'          # cliente del hold-out para la sustentación: RegionalMAPEM ≈ 35 %, alerta con el umbral F1 y conjunto conforme con las dos clases
-_PRECALENTADO = threading.Event()
+_PRECALENTADO, _LISTO = threading.Event(), threading.Event()
 
 
 def cliente_demo():
@@ -146,9 +146,17 @@ def precalentar():
         try:
             X = M.validar(dict(zip(M.ENTRADA, cargar_cliente(cliente_demo())[:-1])))
             M.predecir(ORIGINAL, X); explicar(ORIGINAL, tuple(X.iloc[0].items()))
+            lideres(); shap_largo(); a.predicciones_finales()          # tablas que usan las demás pestañas
         except Exception:            # el precálculo es una optimización: si falla, la predicción se calcula al pedirla
             pass
+        finally:
+            _LISTO.set()
     threading.Thread(target=tarea, daemon=True).start()
+
+
+def estado_precalentado():
+    """Para el bot de la sustentación (/calentar): si el precálculo ya arrancó y si ya terminó."""
+    return {'iniciado': _PRECALENTADO.is_set(), 'listo': _LISTO.is_set()}
 
 
 def cobertura_conforme_validacion(modelo, nominal=.90):

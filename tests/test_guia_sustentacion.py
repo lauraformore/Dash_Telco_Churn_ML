@@ -149,3 +149,21 @@ def test_guia_rutas_abren_la_pestana_indicada_y_respuestas_salen_de_los_datos():
     set_lang('es')
     faltan = sorted({t for t in textos('guia.py') if t not in EN})
     assert not faltan, faltan
+
+
+# ---------------------------------------------------------------- bot de la sustentación
+def test_calentar_deja_listo_el_cliente_demo_y_el_bot_lo_reporta(monkeypatch, capsys):
+    import importlib.util
+    import time
+    import app
+    r = app.server.test_client().get('/calentar')
+    assert r.status_code == 200 and r.get_json()['status'] == 'ok' and r.get_json()['iniciado']
+    for _ in range(120):
+        if modelos_ml.estado_precalentado()['listo']: break
+        time.sleep(1)
+    assert modelos_ml.estado_precalentado()['listo']
+    assert modelos_ml.explicar.cache_info().currsize >= 1          # la predicción del cliente demo ya está en caché
+    spec = importlib.util.spec_from_file_location('bot', a.ROOT / 'scripts' / 'bot_sustentacion.py')
+    bot = importlib.util.module_from_spec(spec); spec.loader.exec_module(bot)
+    monkeypatch.setattr(bot, 'visitar', lambda url, espera=90: (0.2, app.server.test_client().get('/calentar').get_json()))
+    assert bot.main(['--una-vez']) == 0 and 'listo para presentar' in capsys.readouterr().out
