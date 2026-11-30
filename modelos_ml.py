@@ -11,6 +11,7 @@ import pandas as pd
 from dash import Input, Output, State, callback, ctx, dcc, html, no_update
 from sklearn.metrics import brier_score_loss, confusion_matrix, f1_score, log_loss, roc_auc_score
 
+import codigo
 from src import data as a
 from src import constantes_paper as CP
 from src import modelos as M
@@ -55,7 +56,7 @@ def contenido(lang):
         tabs('modelos-tabs', [(T('Tabla de líderes'), leaderboard()), (T('Predicción en vivo'), prediccion()), (T('Diagnóstico'), diagnostico()),
                               (T('Interpretabilidad global'), interpretabilidad()), (T('Comparación estadística'), comparacion()),
                               (T('Modelo original'), original()), (T('Ficha del modelo'), ficha()),
-                              (T('Protocolo y validación'), protocolo())])])
+                              (T('Protocolo y validación'), protocolo()), (codigo.t('Código', 'Code'), codigo.contenido())])])
 
 
 # ---------------------------------------------------------------- tabla de líderes

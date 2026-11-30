@@ -890,8 +890,9 @@ html[data-theme=light] .num-input { background: #fff; border-color: #cbd5e1; col
 .timeline .tl-fecha { display: block; font-family: var(--display); font-size: 12px; color: var(--muted); letter-spacing: .04em; }
 .timeline p.muted { margin: 2px 0 0; font-size: 13px; }
 /* Modelos finales tiene ocho pestañas: más compactas para que quepan en una pantalla de proyector (1280 px) */
-#modelos-tabs { gap: 3px !important; }
-#modelos-tabs .tab { padding-left: 10px !important; padding-right: 10px !important; }
+#modelos-tabs { gap: 2px !important; }
+#modelos-tabs .tab { padding-left: 7px !important; padding-right: 7px !important; }
+#codigo-tabs { flex-wrap: wrap; border-radius: 18px !important; }
 .filtro-rapido { flex-wrap: wrap; gap: 8px; align-items: center; }
 .una-frase h2 { font-size: 22px; line-height: 1.35; margin: 6px 0 0; }
 .guia-crono { display: flex; justify-content: space-between; align-items: center; gap: 18px; flex-wrap: wrap; }
@@ -918,3 +919,16 @@ html[data-theme=light] .num-input { background: #fff; border-color: #cbd5e1; col
 .crono-btns .btn { min-width: 40px; justify-content: center; }
 /* el botón de la Guía cabe en la barra superior a 1280 px */
 @media (max-width: 1400px) { .top-actions { gap: 5px; } #guia-link { padding-left: 6px; padding-right: 6px; } }
+
+/* Pestaña Código: ruta del archivo sobre cada bloque */
+.code-bloque { margin: 10px 0 14px; }
+.code-ruta { display: flex; align-items: baseline; gap: 4px; margin-bottom: 4px; }
+.code-bloque .prose.code pre { font-size: 13.5px; }
+.code-arch { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; font-weight: 600; color: var(--soft); }
+/* Colores legibles en ambos temas para cadenas y docstrings (el tema por defecto de highlight.js los deja casi invisibles sobre fondo oscuro) */
+.code-bloque .hljs-string, .code-bloque .hljs-doctag { color: #8fd6a8; }
+.code-bloque .hljs-comment { color: #8b97ad; font-style: italic; }
+[data-theme="light"] .code-bloque .hljs-string, [data-theme="light"] .code-bloque .hljs-doctag { color: #17794a; }
+[data-theme="light"] .code-bloque .hljs-comment { color: #5b6677; }
+.code-bloque .hljs-number, .code-bloque .hljs-literal { color: #7fb8f5; }
+[data-theme="light"] .code-bloque .hljs-number, [data-theme="light"] .code-bloque .hljs-literal { color: #1d5fb8; }
